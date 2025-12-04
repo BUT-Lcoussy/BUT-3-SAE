@@ -45,6 +45,16 @@ services:
           reservations:
             cpus: '1.0'
             
+  front:
+    image: oven/bun:latest
+    container_name: go-avec-panache-front
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+    working_dir: /app
+    command: ["sh", "-c", "bun install && bun run dev --host 0.0.0.0 --port 3000"]
 
 networks:
   elastic:
