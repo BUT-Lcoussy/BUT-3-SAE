@@ -1,30 +1,51 @@
-import { APITester } from "./APITester";
+import { useState } from "react";
+import { ChatTab } from "./components/ChatTab";
+import { HistoryTab } from "./components/HistoryTab";
 import "./index.css";
 
-import logo from "./logo.svg";
-import reactLogo from "./react.svg";
-
 export function App() {
-  return (
-    <div className="max-w-7xl mx-auto p-8 text-center relative z-10">
-      <div className="flex justify-center items-center gap-8 mb-8">
-        <img
-          src={logo}
-          alt="Bun Logo"
-          className="h-24 p-6 transition-all duration-300 hover:drop-shadow-[0_0_2em_#646cffaa] scale-120"
-        />
-        <img
-          src={reactLogo}
-          alt="React Logo"
-          className="h-24 p-6 transition-all duration-300 hover:drop-shadow-[0_0_2em_#61dafbaa] animate-[spin_20s_linear_infinite]"
-        />
-      </div>
+  const [activeTab, setActiveTab] = useState<"chat" | "history">("chat");
 
-      <h1 className="text-5xl font-bold my-4 leading-tight">Bun + React</h1>
-      <p>
-        Edit <code className="bg-[#1a1a1a] px-2 py-1 rounded font-mono">src/App.tsx</code> and save to test HMR
-      </p>
-      <APITester />
+  return (
+    <div className="fixed inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+      <div className="w-screen h-screen flex flex-col">
+        {/* Header */}
+        <div className="border-b border-slate-700 bg-slate-800/50 backdrop-blur">
+          <div className="px-8 py-4">
+            <h1 className="text-2xl font-bold text-white mb-4">Chat avec LLM</h1>
+            
+            {/* Tabs */}
+            <div className="flex gap-2">
+              <button
+                onClick={() => setActiveTab("chat")}
+                className={`px-6 py-2 rounded-lg font-medium transition-all duration-200 ${
+                  activeTab === "chat"
+                    ? "bg-blue-600 text-white shadow-lg shadow-blue-600/50"
+                    : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                }`}
+              >
+                💬 Chat
+              </button>
+              <button
+                onClick={() => setActiveTab("history")}
+                className={`px-6 py-2 rounded-lg font-medium transition-all duration-200 ${
+                  activeTab === "history"
+                    ? "bg-blue-600 text-white shadow-lg shadow-blue-600/50"
+                    : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                }`}
+              >
+                📚 Historique
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-hidden">
+          {activeTab === "chat" && <ChatTab />}
+          {activeTab === "history" && <HistoryTab />}
+        </div>
+      </div>
     </div>
   );
 }
