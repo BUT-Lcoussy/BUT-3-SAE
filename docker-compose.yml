@@ -14,37 +14,37 @@ services:
       - elastic
 
 
-  elastic:
-    image:  docker.elastic.co/elasticsearch/elasticsearch:9.0.0
-    container_name: elasticsearch-go-avec-panache
-    environment: 
-      - CLI_JAVA_OPTS=-Xms2g -Xmx2g
-      - bootstrap.memory_lock=true
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - xpack.security.enrollment.enabled=false
-      - http.cors.enabled=true
-      - http.cors.allow-origin="*"
-      - http.cors.allow-methods="OPTIONS,HEAD,GET,POST,PUT,DELETE"
-      - http.cors.allow-headers="X-Requested-With, X-Auth-Token, Content-Type, Content-Length, Authorization, Access-Control-Allow-Headers, Accept, x-elastic-client-meta"
-    ports:
-      - 9200:9200
-    networks:
-      - elastic
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-      nofile:
-        soft: 65536
-        hard: 65536
-    deploy:    
-      resources:
-          limits:
-            cpus: '2.0'
-          reservations:
-            cpus: '1.0'
-            
+  # elastic:
+  #   image:  docker.elastic.co/elasticsearch/elasticsearch:9.0.0
+  #   container_name: elasticsearch-go-avec-panache
+  #   environment: 
+  #     - CLI_JAVA_OPTS=-Xms2g -Xmx2g
+  #     - bootstrap.memory_lock=true
+  #     - discovery.type=single-node
+  #     - xpack.security.enabled=false
+  #     - xpack.security.enrollment.enabled=false
+  #     - http.cors.enabled=true
+  #     - http.cors.allow-origin="*"
+  #     - http.cors.allow-methods="OPTIONS,HEAD,GET,POST,PUT,DELETE"
+  #     - http.cors.allow-headers="X-Requested-With, X-Auth-Token, Content-Type, Content-Length, Authorization, Access-Control-Allow-Headers, Accept, x-elastic-client-meta"
+  #   ports:
+  #     - 9200:9200
+  #   networks:
+  #     - elastic
+  #   ulimits:
+  #     memlock:
+  #       soft: -1
+  #       hard: -1
+  #     nofile:
+  #       soft: 65536
+  #       hard: 65536
+  #   deploy:    
+  #     resources:
+  #         limits:
+  #           cpus: '2.0'
+  #         reservations:
+  #           cpus: '1.0'
+
   front:
     image: oven/bun:latest
     container_name: go-avec-panache-front
