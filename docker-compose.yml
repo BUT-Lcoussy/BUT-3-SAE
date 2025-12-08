@@ -2,16 +2,17 @@ services:
   api:
     image: python:3.14-slim
     container_name: go-avec-panache-api
-    ports:
-      - "8000:8000"
+    # Utilise le réseau de l'hôte pour permettre au conteneur
+    # d'accéder directement à l'API Ollama qui écoute sur localhost:11434
+    network_mode: "host"
     volumes:
       - .:/app
     working_dir: /app
     environment:
       - PYTHONUNBUFFERED=1
+      - OLLAMA_HOST=http://localhost:11434
     command: /bin/sh -c "pip install --no-cache-dir -r /app/requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
-    networks:
-      - elastic
+    # note: network_mode: "host" used above, do not declare `networks` here
 
 
   # elastic:
