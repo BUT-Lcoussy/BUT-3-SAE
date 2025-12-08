@@ -6,6 +6,16 @@ interface Message {
   content: string;
   timestamp: Date;
   llmId?: number;
+  responseTimeMs?: number;
+}
+
+interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: Date;
+  llmId?: number;
+  responseTimeMs?: number;
 }
 
 interface LLM {
@@ -25,7 +35,8 @@ export function ChatTab() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [loadingLLMs, setLoadingLLMs] = useState<number[]>([]);
+  // Track loading LLMs per user message id so prior responses aren't hidden
+  const [loadingByMessage, setLoadingByMessage] = useState<Record<string, number[]>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -42,7 +53,7 @@ export function ChatTab() {
     inputRef.current?.focus();
   }, []);
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSendMessage = async (e: any) => {
     e.preventDefault();
 
     if (!inputValue.trim()) return;
@@ -55,56 +66,77 @@ export function ChatTab() {
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev: Message[]) => [...prev, userMessage]);
     setInputValue("");
     setIsLoading(true);
-    setLoadingLLMs([1, 2, 3, 4]);
+    setLoadingByMessage((prev) => ({ ...prev, [userMessage.id]: LLMS.map((l) => l.id) }));
 
-    // Send to all 4 LLMs in parallel
-    const promises = LLMS.map((llm) =>
-      fetch("http://localhost:8000/api/chat", {
+    // Send to all 4 LLMs in parallel and append results as they arrive
+    const promises = LLMS.map((llm) => {
+      const start = Date.now();
+
+      return fetch("http://localhost:8000/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          message: inputValue,
+          message: userMessage.content,
           llm_id: llm.id,
         }),
       })
-        .then((response) => {
+        .then(async (response) => {
           if (!response.ok) throw new Error(`LLM ${llm.id} failed`);
-          return response.json();
+          const data = await response.json();
+          const responseTime = Date.now() - start;
+
+          const assistantMessage: Message = {
+            id: (Date.now() + llm.id).toString(),
+            role: "assistant",
+            content: data.response,
+            timestamp: new Date(),
+            llmId: llm.id,
+            responseTimeMs: responseTime,
+          };
+
+          setMessages((prev: Message[]) => [...prev, assistantMessage]);
+
+          return { llmId: llm.id, success: true, responseTimeMs: responseTime };
         })
-        .then((data) => ({
-          llmId: llm.id,
-          content: data.response,
-          success: true,
-        }))
-        .catch((error) => ({
-          llmId: llm.id,
-          content: `Erreur avec ${llm.name}: ${error.message}`,
-          success: false,
-        }))
+        .catch((error) => {
+          const responseTime = Date.now() - start;
+          const assistantMessage: Message = {
+            id: (Date.now() + llm.id).toString(),
+            role: "assistant",
+            content: `Erreur avec ${llm.name}: ${error.message}`,
+            timestamp: new Date(),
+            llmId: llm.id,
+            responseTimeMs: responseTime,
+          };
+
+          setMessages((prev: Message[]) => [...prev, assistantMessage]);
+
+          return { llmId: llm.id, success: false, responseTimeMs: responseTime };
+        })
         .finally(() => {
-          setLoadingLLMs((prev) => prev.filter((id) => id !== llm.id));
-        })
-    );
+          setLoadingByMessage((prev: Record<string, number[]>) => {
+            const copy: Record<string, number[]> = { ...prev };
+            const arr = copy[userMessage.id] ?? [];
+            const filtered = arr.filter((id) => id !== llm.id);
+            if (filtered.length > 0) {
+              copy[userMessage.id] = filtered;
+            } else {
+              delete copy[userMessage.id];
+            }
+            return copy;
+          });
+        });
+    });
 
     try {
-      const results = await Promise.all(promises);
-
-      const assistantMessages = results.map((result) => ({
-        id: (Date.now() + result.llmId).toString(),
-        role: "assistant" as const,
-        content: result.content,
-        timestamp: new Date(),
-        llmId: result.llmId,
-      }));
-
-      setMessages((prev) => [...prev, ...assistantMessages]);
+      await Promise.all(promises);
     } catch (error) {
-      console.error("Error:", error);
+      console.error("Error during LLM requests:", error);
     } finally {
       setIsLoading(false);
       inputRef.current?.focus();
@@ -122,8 +154,8 @@ export function ChatTab() {
                 <textarea
                   ref={inputRef}
                   value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onKeyDown={(e) => {
+                  onChange={(e: any) => setInputValue(e.target.value)}
+                  onKeyDown={(e: any) => {
                     if (e.key === "Enter" && e.ctrlKey) {
                       handleSendMessage(e as any);
                     }
@@ -146,10 +178,10 @@ export function ChatTab() {
         ) : (
           <div className="space-y-6">
             {messages
-              .filter((m) => m.role === "user")
-              .map((userMsg) => {
+              .filter((m: Message) => m.role === "user")
+              .map((userMsg: Message) => {
                 const llmResponses = messages.filter(
-                  (m) => m.role === "assistant" && m.timestamp > userMsg.timestamp
+                  (m: Message) => m.role === "assistant" && m.timestamp > userMsg.timestamp
                 );
 
                 return (
@@ -168,19 +200,12 @@ export function ChatTab() {
                     {/* 4 column grid for LLM responses */}
                     <div className="grid grid-cols-4 gap-4">
                       {LLMS.map((llm) => {
-                        const response = llmResponses.find(
-                          (m) => m.llmId === llm.id
-                        );
-                        const isLoading = loadingLLMs.includes(llm.id);
+                        const response = llmResponses.find((m) => m.llmId === llm.id);
+                        const isLoading = !!loadingByMessage[userMsg.id]?.includes(llm.id);
 
                         return (
-                          <div
-                            key={llm.id}
-                            className={`border-l-4 rounded-lg p-4 ${llm.color}`}
-                          >
-                            <p className="font-semibold text-white text-sm mb-2">
-                              {llm.name}
-                            </p>
+                          <div key={llm.id} className={`border-l-4 rounded-lg p-4 ${llm.color}`}>
+                            <p className="font-semibold text-white text-sm mb-2">{llm.name}</p>
                             {isLoading ? (
                               <div className="flex gap-1.5">
                                 <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></div>
@@ -193,6 +218,7 @@ export function ChatTab() {
                                   {response.content}
                                 </p>
                                 <p className="text-xs mt-2 opacity-60">
+                                  {response.responseTimeMs ? `${(response.responseTimeMs / 1000).toFixed(1)}s · ` : ""}
                                   {response.timestamp.toLocaleTimeString("fr-FR", {
                                     hour: "2-digit",
                                     minute: "2-digit",
@@ -208,31 +234,6 @@ export function ChatTab() {
                 );
               })}
 
-            {loadingLLMs.length > 0 && (
-              <div>
-                <div className="mb-4 p-4 bg-blue-600 text-white rounded-lg max-w-2xl">
-                  <p className="font-semibold mb-2">Vous</p>
-                  <p className="leading-relaxed whitespace-pre-wrap">{inputValue}</p>
-                </div>
-
-                <div className="grid grid-cols-4 gap-4">
-                  {LLMS.map((llm) => (
-                    <div
-                      key={llm.id}
-                      className={`border-l-4 rounded-lg p-4 ${llm.color}`}
-                    >
-                      <p className="font-semibold text-white text-sm mb-2">{llm.name}</p>
-                      <div className="flex gap-1.5">
-                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></div>
-                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-100"></div>
-                        <div className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-200"></div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
             <div ref={messagesEndRef} />
           </div>
         )}
@@ -245,8 +246,8 @@ export function ChatTab() {
             <textarea
               ref={inputRef}
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={(e: any) => setInputValue(e.target.value)}
+              onKeyDown={(e: any) => {
                 if (e.key === "Enter" && e.ctrlKey) {
                   handleSendMessage(e as any);
                 }
