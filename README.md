@@ -5,8 +5,10 @@
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
 
-ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf # Embedings
+# ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf # Embedings
 ollama pull mistral:7b
+ollama pull llama2:7b
+ollama pull olmo2:7b
 ```
 
 ## Instal UV + libs

@@ -38,8 +38,8 @@ def read_chat(request: ChatRequest):
     """
     models = {
         1: "mistral:7b",
-        2: "mistral", 
-        3: "neural-chat",
+        2: "llama2:7b", 
+        3: "olmo2:7b",
         4: "dolphin-mixtral"
     }
     

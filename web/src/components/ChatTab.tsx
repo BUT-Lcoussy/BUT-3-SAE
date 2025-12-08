@@ -15,10 +15,10 @@ interface LLM {
 }
 
 const LLMS: LLM[] = [
-  { id: 1, name: "Claude", color: "border-purple-500 bg-purple-600/20" },
-  { id: 2, name: "GPT-4", color: "border-green-500 bg-green-600/20" },
-  { id: 3, name: "Gemini", color: "border-blue-500 bg-blue-600/20" },
-  { id: 4, name: "Llama", color: "border-amber-500 bg-amber-600/20" },
+  { id: 1, name: "Mistral:7b", color: "border-purple-500 bg-purple-600/20" },
+  { id: 2, name: "llama2:7b", color: "border-green-500 bg-green-600/20" },
+  { id: 3, name: "olmo2:7b", color: "border-blue-500 bg-blue-600/20" },
+  { id: 4, name: "undefined", color: "border-amber-500 bg-amber-600/20" },
 ];
 
 export function ChatTab() {
