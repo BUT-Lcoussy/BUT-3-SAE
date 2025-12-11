@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+requests
+httpx
+sqlmodel
+asyncpg
+psycopg2-binary
+python-dotenv
