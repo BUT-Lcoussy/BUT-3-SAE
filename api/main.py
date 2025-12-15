@@ -11,7 +11,7 @@ from models import Session, Message
 from pydantic import BaseModel
 
 # URL du microservice (nom du service dans docker-compose)
-LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://llm-chat:8001")
+LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
