@@ -110,7 +110,7 @@ def main():
         "--tensor-parallel-size", str(args.tensor_parallel_size)
     ]
 
-    env = os. environ.copy()
+    env = os.environ.copy()
     # Force la GPU physique 1; dans le processus elle sera vue comme cuda:0
     env["CUDA_VISIBLE_DEVICES"] = "1"
 

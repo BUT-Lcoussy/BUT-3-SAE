@@ -37,10 +37,10 @@ def read_chat(request: ChatRequest):
     Endpoint de chat qui envoie le message au LLM spécifié.
     """
     models = {
-        1: "mistral:7b",
+        3: "mistral:7b",
         2: "llama2:7b", 
-        3: "olmo2:7b",
-        4: "dolphin-mixtral"
+        4: "olmo2:7b",
+        1: "ministral-3:8b"
     }
     
     model = models.get(request.llm_id, "mistral:7b")
