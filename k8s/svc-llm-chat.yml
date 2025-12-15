@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-chat-svc
+  namespace: ns-sae-n1
+  labels:
+    app: but3-sae-n1-llm-chat
+spec:
+  type: ClusterIP
+  selector:
+    component: but3-sae-n1-llm-chat
+  ports:
+    - port: 80 # The service will be exposed on the container port 80
+      targetPort: 8000 # The service will forward traffic to port 3000 on the pods (application must listen on this port)
