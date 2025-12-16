@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ${APP_NAME}-ingress
+  namespace: ns-sae-n1
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: ns-sae-n1-${APP_NAME}.labs.iut-larochelle.fr
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: ${APP_NAME}-svc
+            port:
+              number: 80
