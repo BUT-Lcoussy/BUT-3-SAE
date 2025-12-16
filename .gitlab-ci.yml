@@ -43,10 +43,10 @@ build_buildah_k8s_back:
     - k8s
   rules:
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "integrate-k8s")'
-      changes:
-        - api/**/*
-        - .gitlab-ci.yml
-        - k8s/*
+      # changes:
+      #   - api/**/*
+      #   - .gitlab-ci.yml
+      #   - k8s/*
 
 # Job de build pour le WEB
 build_buildah_k8s_web:
@@ -67,10 +67,10 @@ build_buildah_k8s_web:
     - k8s
   rules:
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "rework/add-ops")'
-      changes:
-        - web/**/*
-        - .gitlab-ci.yml
-        - k8s/*
+      # changes:
+      #   - web/**/*
+      #   - .gitlab-ci.yml
+      #   - k8s/*
 
 # # WITH BUILDAH (should work on both k8s and docker runner)
 # build_buildah_k8s:
