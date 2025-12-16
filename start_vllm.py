@@ -75,6 +75,8 @@ def main():
     parser.add_argument("--model", "-m", required=True, help="Chemin ou nom du modèle à charger")
     parser.add_argument("--dtype", default="auto", help="Type de données (auto, float16, bfloat16, float32)")
     parser.add_argument("--tensor-parallel-size", type=int, default=1, help="Nombre de GPUs pour le parallélisme tensoriel")
+    parser.add_argument("--gpu-memory-utilization", type=float, default=0.9, help="Fraction de mémoire GPU à utiliser (0.0-1.0)")
+    parser.add_argument("--max-model-len", type=int, default=None, help="Longueur max de séquence (par défaut: max du modèle)")
     args = parser.parse_args()
 
     model = args.model
@@ -107,8 +109,13 @@ def main():
         "--model", model,
         "--port", port,
         "--dtype", args.dtype,
-        "--tensor-parallel-size", str(args.tensor_parallel_size)
+        "--tensor-parallel-size", str(args.tensor_parallel_size),
+        "--gpu-memory-utilization", str(args.gpu_memory_utilization)
     ]
+    
+    # Ajouter max-model-len si spécifié
+    if args.max_model_len is not None:
+        cmd.extend(["--max-model-len", str(args.max_model_len)])
 
     env = os.environ.copy()
     # Force la GPU physique 1; dans le processus elle sera vue comme cuda:0
@@ -121,6 +128,9 @@ def main():
     print(f"   GPU      : physique 1 (CUDA_VISIBLE_DEVICES=1)")
     print(f"   dtype    : {args.dtype}")
     print(f"   Tensor-parallel:  {args.tensor_parallel_size}")
+    print(f"   GPU memory util: {args.gpu_memory_utilization * 100}%")
+    if args.max_model_len:
+        print(f"   Max model len: {args.max_model_len}")
     print(f"   Logs     : {logfile}")
     print(f"   Commande : {' '.join(cmd)}\n")
     
