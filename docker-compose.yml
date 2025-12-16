@@ -1,20 +1,20 @@
 services:
-  api:
-    image: python:3.14-slim
-    container_name: go-avec-panache-api
-    # Sur macOS Docker Desktop ne supporte pas `network_mode: "host"` comme Linux.
-    # Utiliser `host.docker.internal` pour atteindre l'hôte depuis le conteneur
-    # et exposer le port du service API.
-    ports:
-      - "8000:8000"
-    volumes:
-      - .:/app
-    working_dir: /app
-    environment:
-      - PYTHONUNBUFFERED=1
-      - OLLAMA_HOST=http://host.docker.internal:11434
-    command: /bin/sh -c "pip install --no-cache-dir -r /app/requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
-    # note: network_mode: "host" used above, do not declare `networks` here
+  # api:
+  #   image: python:3.14-slim
+  #   container_name: go-avec-panache-api
+  #   # Sur macOS Docker Desktop ne supporte pas `network_mode: "host"` comme Linux.
+  #   # Utiliser `host.docker.internal` pour atteindre l'hôte depuis le conteneur
+  #   # et exposer le port du service API.
+  #   ports:
+  #     - "8000:8000"
+  #   volumes:
+  #     - .:/app
+  #   working_dir: /app
+  #   environment:
+  #     - PYTHONUNBUFFERED=1
+  #     - OLLAMA_HOST=http://host.docker.internal:11434
+  #   command: /bin/sh -c "pip install --no-cache-dir -r /app/requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+  #   # note: network_mode: "host" used above, do not declare `networks` here
 
 
   # elastic:
