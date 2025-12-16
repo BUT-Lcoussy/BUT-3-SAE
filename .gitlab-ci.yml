@@ -34,10 +34,12 @@ variables:
     BUILDAH_ISOLATION: chroot
   tags: [k8s]
   rules:
-    - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "rework/add-ops")'
-      changes:
-        - .gitlab-ci.yml
-        - k8s/*
+    - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache"
+        && ($CI_COMMIT_BRANCH == "main"
+        || $CI_COMMIT_BRANCH == "rework/add-ops")'
+    - changes:
+      - .gitlab-ci.yml
+      - k8s/**/*
 
 build_buildah_k8s_back:
   extends: .buildah_template
@@ -48,8 +50,9 @@ build_buildah_k8s_back:
     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_BACK
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_LATEST_BACK
-      # changes:
-      #   - api/**/*
+  rules:
+    - changes:
+      - api/**/*
 
 build_buildah_k8s_front:
   extends: .buildah_template
@@ -60,8 +63,9 @@ build_buildah_k8s_front:
     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_FRONT
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_LATEST_FRONT
-      # changes:
-      #   - web/**/*
+  rules:
+    - changes:
+      - web/**/*
 
 
 # # WITH BUILDAH (should work on both k8s and docker runner)
@@ -119,6 +123,7 @@ deploy:
     - export APP_NAME="webapp-back"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_BACK}"
     - export CONTAINER_PORT="8000"
+    - export DATABASE_URL="postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms"
     - export ENV_LLM_CHAT_URL="https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
@@ -128,7 +133,6 @@ deploy:
     - export APP_NAME="webapp-front"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_FRONT}"
     - export CONTAINER_PORT="80"
-    - export ENV_DATABASE_URL=""
     - export ENV_LLM_CHAT_URL=""
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
