@@ -25,13 +25,22 @@ variables:
   before_script:
   - if [ -n "$KUBE_CONTEXT" ]; then kubectl config use-context "$KUBE_CONTEXT"; fi
 
-build_buildah_k8s_back:
+.buildah_template:
   stage: build_buildah_k8s
   image: quay.io/containers/buildah:latest
-  variables:  
-      STORAGE_DRIVER: "vfs"
-      BUILDAH_FORMAT: "docker"
-      BUILDAH_ISOLATION: "chroot"
+  variables:
+    STORAGE_DRIVER: vfs
+    BUILDAH_FORMAT: docker
+    BUILDAH_ISOLATION: chroot
+  tags: [k8s]
+  rules:
+    - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "rework/add-ops")'
+      changes:
+        - .gitlab-ci.yml
+        - k8s/*
+
+build_buildah_k8s_back:
+  extends: .buildah_template
   script:
     - echo "🛠️  Build de l'image $FULL_IMAGE_BACK"
     - buildah bud -t "$DOCKER_IMAGE_TAG_BACK" -f api/Dockerfile api
@@ -39,23 +48,11 @@ build_buildah_k8s_back:
     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_BACK
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_LATEST_BACK
-  tags:
-    - k8s
-  rules:
-    - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "integrate-k8s")'
       # changes:
       #   - api/**/*
-      #   - .gitlab-ci.yml
-      #   - k8s/*
 
-# Job de build pour le WEB
-build_buildah_k8s_web:
-  stage: build_buildah_k8s
-  image: quay.io/containers/buildah:latest
-  variables:  
-      STORAGE_DRIVER: "vfs"
-      BUILDAH_FORMAT: "docker"
-      BUILDAH_ISOLATION: "chroot"
+build_buildah_k8s_front:
+  extends: .buildah_template
   script:
     - echo "🛠️  Build de l'image $FULL_IMAGE_FRONT"
     - buildah bud -t "$DOCKER_IMAGE_TAG_FRONT" -f web/Dockerfile web
@@ -63,14 +60,9 @@ build_buildah_k8s_web:
     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_FRONT
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_LATEST_FRONT
-  tags:
-    - k8s
-  rules:
-    - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "rework/add-ops")'
       # changes:
       #   - web/**/*
-      #   - .gitlab-ci.yml
-      #   - k8s/*
+
 
 # # WITH BUILDAH (should work on both k8s and docker runner)
 # build_buildah_k8s:
