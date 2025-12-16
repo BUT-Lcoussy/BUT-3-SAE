@@ -1,4 +1,5 @@
-import type { Variant, VariantEditableField, VariantStatus } from "./variantTypes";
+import { useState } from "react";
+import type { Variant, VariantEditableField } from "./variantTypes";
 import { TARGET_OPTIONS } from "./variantTypes";
 
 interface VariantCardProps {
@@ -14,20 +15,6 @@ interface VariantCardProps {
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
 }
 
-const statusStyles: Record<VariantStatus, string> = {
-  idle: "bg-slate-700 text-slate-300",
-  pending: "bg-amber-500/20 text-amber-300 border border-amber-500/50",
-  success: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/50",
-  error: "bg-red-500/20 text-red-300 border border-red-500/50",
-};
-
-const statusLabels: Record<VariantStatus, string> = {
-  idle: "En attente",
-  pending: "En cours",
-  success: "Succès",
-  error: "Erreur",
-};
-
 export function VariantCard({
   variant,
   promptText,
@@ -42,6 +29,30 @@ export function VariantCard({
 }: VariantCardProps) {
   const copiedPrompt = copiedInfo?.variantId === variant.id && copiedInfo.type === "prompt";
   const copiedResult = copiedInfo?.variantId === variant.id && copiedInfo.type === "result";
+  const [feedbackType, setFeedbackType] = useState<"like" | "dislike" | null>(null);
+  const [feedbackComment, setFeedbackComment] = useState("");
+  const [showCommentInput, setShowCommentInput] = useState<"like" | "dislike" | null>(null);
+
+  const handleFeedbackClick = (type: "like" | "dislike") => {
+    setFeedbackType(type);
+    setShowCommentInput(type);
+    if (type === "like") {
+      setFeedbackComment("");
+    }
+  };
+
+  const handleValidateFeedback = () => {
+    if (feedbackType === "dislike" && !feedbackComment.trim()) {
+      alert("Merci d'expliquer pourquoi cette anecdote ne vous plaît pas avant de valider.");
+      return;
+    }
+    // Placeholder: send feedback to API
+    setShowCommentInput(null);
+  };
+
+  const wordCount = variant.stats?.wordCount ?? 0;
+  const charCount = variant.stats?.responseLength ?? 0;
+  const complianceOk = wordCount >= 80 && wordCount <= 150;
 
   return (
     <article className="rounded-2xl border border-slate-800 bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col">
@@ -53,9 +64,6 @@ export function VariantCard({
             className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
           />
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusStyles[variant.status]}`}>
-              {statusLabels[variant.status]}
-            </span>
             <button onClick={() => onDuplicate(variant.id)} className="text-xs px-3 py-1 rounded-lg border border-slate-700 hover:border-slate-500">
               Dupliquer
             </button>
@@ -76,15 +84,6 @@ export function VariantCard({
 
         {!variant.collapsed && (
           <div className="grid gap-4">
-            <div className="grid gap-2">
-              <label className="text-sm text-slate-400">Titre du modèle</label>
-              <input
-                value={variant.modelTitle}
-                onChange={(event) => onFieldChange(variant.id, "modelTitle", event.target.value)}
-                className="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
-
             <div className="grid gap-2">
               <label className="text-sm text-slate-400">Rôle</label>
               <textarea
@@ -124,7 +123,7 @@ export function VariantCard({
               <textarea
                 value={variant.constraints}
                 onChange={(event) => onFieldChange(variant.id, "constraints", event.target.value)}
-                className="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 min-h-[80px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 min-h-[160px] focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
 
@@ -173,14 +172,6 @@ export function VariantCard({
             Copier le prompt
           </button>
           {copiedPrompt && <span className="text-xs text-emerald-400">Prompt copié !</span>}
-
-          {variant.stats && (
-            <div className="flex flex-wrap gap-2 text-xs text-slate-400">
-              <span className="px-2 py-1 rounded-lg bg-slate-800/80">Prompt : {variant.stats.promptLength} car.</span>
-              <span className="px-2 py-1 rounded-lg bg-slate-800/80">Résultat : {variant.stats.responseLength} car.</span>
-              <span className="px-2 py-1 rounded-lg bg-slate-800/80">{variant.stats.wordCount} mots</span>
-            </div>
-          )}
         </div>
 
         <div className="space-y-3">
@@ -206,8 +197,104 @@ export function VariantCard({
               <p className="text-slate-500">En attente de génération.</p>
             )}
           </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-950/30 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-white">Évaluez cette anecdote</h4>
+              <p className="text-xs text-slate-500">Partagez un retour rapide</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => handleFeedbackClick("like")}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-emerald-300 transition-colors ${
+                  feedbackType === "like"
+                    ? "border-emerald-400 bg-emerald-500/15"
+                    : "border-emerald-500/40 hover:bg-emerald-500/10"
+                }`}
+              >
+                👍 J'aime
+              </button>
+              <button
+                onClick={() => handleFeedbackClick("dislike")}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-amber-300 transition-colors ${
+                  feedbackType === "dislike"
+                    ? "border-amber-400 bg-amber-500/15"
+                    : "border-amber-500/40 hover:bg-amber-500/10"
+                }`}
+              >
+                👎 Je n'aime pas
+              </button>
+            </div>
+            {showCommentInput && (
+              <div className="space-y-2">
+                <p className="text-xs text-slate-500">
+                  {showCommentInput === "dislike"
+                    ? "Expliquez ce qui pose problème (obligatoire)."
+                    : "Partagez ce qui vous a plu (optionnel)."}
+                </p>
+                <textarea
+                  value={feedbackComment}
+                  onChange={(event) => setFeedbackComment(event.target.value)}
+                  placeholder="Votre commentaire..."
+                  className="w-full min-h-[100px] rounded-xl border border-slate-700 bg-slate-950/60 p-3 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => {
+                      setShowCommentInput(null);
+                      setFeedbackType(null);
+                      setFeedbackComment("");
+                    }}
+                    className="px-3 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    onClick={handleValidateFeedback}
+                    className="px-3 py-1 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
+                  >
+                    Valider
+                  </button>
+                </div>
+              </div>
+            )}
+            {!showCommentInput && feedbackComment && (
+              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+                <p className="text-xs uppercase text-slate-500 mb-1">Commentaire enregistré</p>
+                <p className="text-sm text-slate-200 whitespace-pre-wrap">{feedbackComment}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-950/30 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-white">Statistiques</h4>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+                <p className="text-xs uppercase text-slate-500">Mots</p>
+                <p className="text-xl font-semibold text-white">{wordCount}</p>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+                <p className="text-xs uppercase text-slate-500">Caractères</p>
+                <p className="text-xl font-semibold text-white">{charCount}</p>
+              </div>
+              <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+                <p className="text-xs uppercase text-slate-500">Conformité</p>
+                <p
+                  className={`text-sm font-semibold ${
+                    complianceOk ? "text-emerald-400" : "text-amber-300"
+                  }`}
+                >
+                  {complianceOk ? "✅ 80-150 mots" : "⚠️ Hors limite"}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Feedback modal removed */}
     </article>
   );
 }

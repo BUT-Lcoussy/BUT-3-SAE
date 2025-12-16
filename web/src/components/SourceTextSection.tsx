@@ -11,7 +11,7 @@ export function SourceTextSection({ value, onChange }: SourceTextSectionProps) {
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-2xl font-medium text-white">Texte Source</h2>
-          <p className="text-sm text-slate-400">Texte documentaire commun à toutes les variantes (injecté dans “Texte source :”).</p>
+          <p className="text-sm text-slate-400">Texte documentaire commun à toutes les variantes.</p>
         </div>
         <span className="text-sm text-slate-400">{characters} caractères</span>
       </div>
