@@ -1,4 +1,4 @@
-FROM oven/bun:alpine AS builder
+FROM docker.io/oven/bun:alpine AS builder
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ COPY . .
 
 RUN bun run build
 
-FROM nginx:alpine
+FROM docker.io/nginx:alpine
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 
