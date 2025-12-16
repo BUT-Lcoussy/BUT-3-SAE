@@ -2,22 +2,44 @@ from typing import Optional, List
 from datetime import datetime
 from sqlmodel import Field, SQLModel, Relationship
 
-class Session(SQLModel, table=True):
+class Experimentation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    title: str
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    nom_modele: str
     
-    # Relation : Une session a plusieurs messages
-    messages: List["Message"] = Relationship(back_populates="session")
+    # Relation: Une expérimentation a plusieurs variantes
+    variantes: List["Variante"] = Relationship(back_populates="experimentation")
 
-class Message(SQLModel, table=True):
+class Variante(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    role: str  # "user" ou "assistant"
-    content: str
+    nom_modele: str
+    
+    # Clé étrangère vers Experimentation
+    experimentation_id: Optional[int] = Field(default=None, foreign_key="experimentation.id")
+    
+    # Relation vers le parent (Experimentation)
+    experimentation: Optional[Experimentation] = Relationship(back_populates="variantes")
+    
+    # Relation: Une variante a plusieurs versions
+    versions: List["Version"] = Relationship(back_populates="variante")
+
+class Version(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    nom: str  
+    temperature: float
+    role: str
+    cible: str
+    tache: str
+    contrainte: str
+    format_sortie: str
+    texte_source: str
+    retour_positif: Optional[bool] = Field(default=None)
+    commentaire: str
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    llm_id: Optional[int] = None
+    reponse: str
     response_time_ms: Optional[int] = None
     
-    # Clé étrangère vers la session
-    session_id: Optional[int] = Field(default=None, foreign_key="session.id")
-    session: Optional[Session] = Relationship(back_populates="messages")
+    # Clé étrangère vers Variante
+    variante_id: Optional[int] = Field(default=None, foreign_key="variante.id")
+    
+    # Relation vers le parent (Variante)
+    variante: Optional[Variante] = Relationship(back_populates="versions")
