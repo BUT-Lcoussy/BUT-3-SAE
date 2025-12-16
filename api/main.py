@@ -67,21 +67,23 @@ async def chat_endpoint(request: ChatRequest, db: AsyncSession = Depends(get_ses
     await db.commit()
 
     # 3. Appel au microservice LLM-CHAT
-    # On présume que le microservice attend { "message": "...", "llm_id": ... }
     async with httpx.AsyncClient() as client:
         try:
-            # Appel vers le microservice (qui contient votre ancienne logique Ollama)
+            # CORRECTION ICI : Changement de /generate vers /api/chat
             response = await client.post(
-                f"{LLM_CHAT_URL}/generate", # Adaptez l'endpoint selon votre microservice
+                f"{LLM_CHAT_URL}/api/chat", 
                 json={"message": request.message, "llm_id": request.llm_id},
                 timeout=60.0
             )
             response.raise_for_status()
             llm_data = response.json() 
-            # llm_data devrait être: {"response": "...", "model": "..."}
+            # llm_data attendu: {"response": "...", "model": "...", ...}
             
         except Exception as e:
-            return {"error": f"Microservice unavailable: {str(e)}"}
+            # En cas d'erreur, on logue et on retourne l'erreur sans casser la base
+            error_msg = f"Microservice unavailable: {str(e)}"
+            print(error_msg)
+            return {"error": error_msg}
 
     # 4. Sauvegarder la réponse de l'assistant
     ai_msg = Message(
@@ -99,6 +101,71 @@ async def chat_endpoint(request: ChatRequest, db: AsyncSession = Depends(get_ses
         "session_id": session.id,
         "llm_id": request.llm_id
     }
+
+# @app.post("/api/chat")
+# async def chat_endpoint(request: ChatRequest, db: AsyncSession = Depends(get_session)):
+#     """
+#     1. Crée/Récupère la session
+#     2. Sauvegarde le message User
+#     3. Appelle le microservice LLM
+#     4. Sauvegarde la réponse
+#     """
+    
+#     # 1. Gestion de la session
+#     if request.session_id:
+#         session = await db.get(Session, request.session_id)
+#         if not session:
+#             raise HTTPException(status_code=404, detail="Session not found")
+#     else:
+#         # Créer une nouvelle session avec le début du message comme titre
+#         title = request.message[:30] + "..." if len(request.message) > 30 else request.message
+#         session = Session(title=title)
+#         db.add(session)
+#         await db.commit()
+#         await db.refresh(session)
+
+#     # 2. Sauvegarder le message utilisateur
+#     user_msg = Message(
+#         role="user", 
+#         content=request.message, 
+#         session_id=session.id
+#     )
+#     db.add(user_msg)
+#     await db.commit()
+
+#     # 3. Appel au microservice LLM-CHAT
+#     # On présume que le microservice attend { "message": "...", "llm_id": ... }
+#     async with httpx.AsyncClient() as client:
+#         try:
+#             # Appel vers le microservice (qui contient votre ancienne logique Ollama)
+#             response = await client.post(
+#                 f"{LLM_CHAT_URL}/generate", # Adaptez l'endpoint selon votre microservice
+#                 json={"message": request.message, "llm_id": request.llm_id},
+#                 timeout=60.0
+#             )
+#             response.raise_for_status()
+#             llm_data = response.json() 
+#             # llm_data devrait être: {"response": "...", "model": "..."}
+            
+#         except Exception as e:
+#             return {"error": f"Microservice unavailable: {str(e)}"}
+
+#     # 4. Sauvegarder la réponse de l'assistant
+#     ai_msg = Message(
+#         role="assistant",
+#         content=llm_data.get("response", ""),
+#         session_id=session.id,
+#         llm_id=request.llm_id,
+#         # Vous pouvez calculer le temps de réponse ici si besoin
+#     )
+#     db.add(ai_msg)
+#     await db.commit()
+
+#     return {
+#         "response": ai_msg.content,
+#         "session_id": session.id,
+#         "llm_id": request.llm_id
+#     }
 
 @app.get("/api/sessions")
 async def get_sessions(db: AsyncSession = Depends(get_session)):
