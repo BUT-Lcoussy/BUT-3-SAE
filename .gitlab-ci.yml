@@ -37,9 +37,9 @@ variables:
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache"
         && ($CI_COMMIT_BRANCH == "main"
         || $CI_COMMIT_BRANCH == "rework/add-ops")'
-    - changes:
-      - .gitlab-ci.yml
-      - k8s/**/*
+    # - changes:
+    #   - .gitlab-ci.yml
+    #   - k8s/**/*
 
 build_buildah_k8s_back:
   extends: .buildah_template
@@ -50,9 +50,9 @@ build_buildah_k8s_back:
     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_BACK
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_LATEST_BACK
-  rules:
-    - changes:
-      - api/**/*
+  # rules:
+  #   - changes:
+  #     - api/**/*
 
 build_buildah_k8s_front:
   extends: .buildah_template
@@ -63,9 +63,9 @@ build_buildah_k8s_front:
     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_FRONT
     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_LATEST_FRONT
-  rules:
-    - changes:
-      - web/**/*
+  # rules:
+  #   - changes:
+  #     - web/**/*
 
 
 # # WITH BUILDAH (should work on both k8s and docker runner)
