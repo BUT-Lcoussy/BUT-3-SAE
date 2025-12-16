@@ -127,7 +127,6 @@ deploy:
     - export APP_NAME="webapp-back"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_BACK}"
     - export CONTAINER_PORT="8000"
-    - export ENV_DATABASE_URL="postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms"
     - export ENV_LLM_CHAT_URL="https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
