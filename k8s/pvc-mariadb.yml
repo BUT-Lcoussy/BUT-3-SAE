@@ -9,4 +9,4 @@ spec:
   storageClassName: "nfs"
   resources:
     requests:
-      storage: 4Gi
+      storage: 1Gi

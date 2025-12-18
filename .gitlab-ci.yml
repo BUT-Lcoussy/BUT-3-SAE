@@ -138,6 +138,7 @@ deploy:
     - export CONTAINER_PORT="6000"
     - export DATABASE_URL="mysql+aiomysql://${DB_USER}:${DB_PASSWORD}@${APP_DB_NAME}-svc:3306/${DB_DATABASE}"
     - export LLM_CHAT_URL="https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
+    - export WEBAPP_BACK_URL=""
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
     - cat k8s/svc-webapp.yml | envsubst | $KUBECTL apply -f -     
@@ -146,11 +147,15 @@ deploy:
     - export APP_NAME="webapp-front"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_FRONT}"
     - export CONTAINER_PORT="80"
+    - export DATABASE_URL=""
     - export LLM_CHAT_URL=""
+    - export WEBAPP_BACK_URL="https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr"
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
     - cat k8s/svc-webapp.yml | envsubst | $KUBECTL apply -f -     
     - cat k8s/ing-webapp.yml | envsubst | $KUBECTL apply -f -
+    
+    - $KUBECTL apply -f k8s/tools
 
   rules:
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "main"'

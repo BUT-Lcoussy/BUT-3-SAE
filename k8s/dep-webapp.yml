@@ -25,5 +25,7 @@ spec:
               value: "${DATABASE_URL}"
             - name: LLM_CHAT_URL
               value: "${LLM_CHAT_URL}"
+            - name: WEBAPP_BACK_URL
+              value: "${WEBAPP_BACK_URL}"
       imagePullSecrets:
         - name: gitlab-auth
