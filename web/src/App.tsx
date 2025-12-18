@@ -1,49 +1,337 @@
-import { useState } from "react";
-import { ChatTab } from "./components/ChatTab";
-import { HistoryTab } from "./components/HistoryTab";
+import { useEffect, useState } from "react";
 import "./index.css";
+import { ExperimentationBlock } from "./components/ExperimentationBlock";
+import type { Experimentation } from "./components/experimentationTypes";
+import { createExperimentation } from "./components/experimentationTypes";
+import { buildPrompt, createVariant, validateVariant, type VariantEditableField, type VariantStats } from "./components/variantTypes";
+
+const CHAT_API_BASE = "http://localhost:8000/api/chat";
+const MODELS_ENDPOINT = "http://localhost:8000/api/getmodels";
+
+type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<"chat" | "history">("chat");
+  const [modelOptions, setModelOptions] = useState<string[]>([]);
+  const [experiments, setExperiments] = useState<Experimentation[]>(() => [createExperimentation(1, "")]);
+  const [experimentCounter, setExperimentCounter] = useState(1);
+  const [copiedInfo, setCopiedInfo] = useState<CopyInfo>(null);
+  const [copyTimeoutId, setCopyTimeoutId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        const response = await fetch(MODELS_ENDPOINT);
+        if (!response.ok) throw new Error("Impossible de récupérer les modèles");
+        const payload = await response.json();
+        const options: string[] = payload?.available_models ?? [];
+        setModelOptions(options);
+        setExperiments((prev) =>
+          prev.map((experiment) => ({
+            ...experiment,
+            selectedModel: experiment.selectedModel || options[0] || "",
+          })),
+        );
+      } catch (error) {
+        console.error("Erreur lors du chargement des modèles", error);
+        const fallback = ["ministral-3:8b", "olmo2:7b", "llama2:7b", "mistral:7b"];
+        setModelOptions(fallback);
+        setExperiments((prev) =>
+          prev.map((experiment) => ({
+            ...experiment,
+            selectedModel: experiment.selectedModel || fallback[0],
+          })),
+        );
+      }
+    };
+
+    fetchModels();
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (copyTimeoutId) {
+        window.clearTimeout(copyTimeoutId);
+      }
+    },
+    [copyTimeoutId],
+  );
+
+  const updateExperiment = (experimentId: string, updater: (experiment: Experimentation) => Experimentation) => {
+    setExperiments((prev) => prev.map((experiment) => (experiment.id === experimentId ? updater(experiment) : experiment)));
+  };
+
+  const handleAddExperiment = () => {
+    const nextIndex = experimentCounter + 1;
+    setExperimentCounter(nextIndex);
+    setExperiments((prev) => [...prev, createExperimentation(nextIndex, modelOptions[0] ?? "")]);
+  };
+
+  const handleRemoveExperiment = (experimentId: string) => {
+    setExperiments((prev) => {
+      const filtered = prev.filter((experiment) => experiment.id !== experimentId);
+      if (filtered.length === 0) {
+        setExperimentCounter(1);
+        return [createExperimentation(1, modelOptions[0] ?? "")];
+      }
+      return filtered;
+    });
+  };
+
+  const handleExperimentTextChange = (experimentId: string, value: string) => {
+    updateExperiment(experimentId, (experiment) => ({ ...experiment, texteSource: value }));
+  };
+
+  const handleVariantFieldChange = (
+    experimentId: string,
+    variantId: string,
+    field: VariantEditableField,
+    value: string,
+  ) => {
+    updateExperiment(experimentId, (experiment) => {
+      const updatedVariants = experiment.variants.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const updated = { ...variant, [field]: value } as typeof variant;
+        if (variant.validationErrors.length > 0) {
+          return { ...updated, validationErrors: validateVariant(updated, experiment.texteSource) };
+        }
+        return updated;
+      });
+      return { ...experiment, variants: updatedVariants };
+    });
+  };
+
+  const handleAddVariant = (experimentId: string) => {
+    updateExperiment(experimentId, (experiment) => {
+      const nextIndex = experiment.variantCounter + 1;
+      return {
+        ...experiment,
+        variantCounter: nextIndex,
+        variants: [...experiment.variants, createVariant(nextIndex)],
+      };
+    });
+  };
+
+  const handleRemoveVariant = (experimentId: string, variantId: string) => {
+    updateExperiment(experimentId, (experiment) => {
+      const remaining = experiment.variants.filter((variant) => variant.id !== variantId);
+      if (remaining.length === 0) {
+        const nextIndex = experiment.variantCounter + 1;
+        return {
+          ...experiment,
+          variantCounter: nextIndex,
+          variants: [createVariant(nextIndex)],
+        };
+      }
+      return { ...experiment, variants: remaining };
+    });
+  };
+
+  const handleDuplicateVariant = (experimentId: string, variantId: string) => {
+    const experiment = experiments.find((item) => item.id === experimentId);
+    if (!experiment) return;
+    const sourceVariant = experiment.variants.find((variant) => variant.id === variantId);
+    if (!sourceVariant) return;
+    const { id: _unused, ...rest } = sourceVariant;
+
+    updateExperiment(experimentId, (current) => {
+      const nextIndex = current.variantCounter + 1;
+      return {
+        ...current,
+        variantCounter: nextIndex,
+        variants: [
+          ...current.variants,
+          createVariant(nextIndex, {
+            ...rest,
+            name: `${sourceVariant.name} (copie)`,
+            collapsed: false,
+            status: "idle",
+            generatedText: "",
+            error: undefined,
+            validationErrors: [],
+            stats: undefined,
+          }),
+        ],
+      };
+    });
+  };
+
+  const handleToggleExperiment = (experimentId: string) => {
+    updateExperiment(experimentId, (experiment) => ({
+      ...experiment,
+      collapsed: !experiment.collapsed,
+    }));
+  };
+
+  const handleTemperatureChange = (experimentId: string, value: number) => {
+    updateExperiment(experimentId, (experiment) => ({
+      ...experiment,
+      temperature: value,
+    }));
+  };
+
+  const handleMaxIterChange = (experimentId: string, value: number) => {
+    updateExperiment(experimentId, (experiment) => ({
+      ...experiment,
+      maxIter: value,
+    }));
+  };
+
+  const handleToggleVariant = (experimentId: string, variantId: string) => {
+    updateExperiment(experimentId, (experiment) => ({
+      ...experiment,
+      variants: experiment.variants.map((variant) =>
+        variant.id === variantId ? { ...variant, collapsed: !variant.collapsed } : variant,
+      ),
+    }));
+  };
+
+  const handleGenerateVariant = async (experimentId: string, variantId: string) => {
+    const experiment = experiments.find((exp) => exp.id === experimentId);
+    if (!experiment) return;
+    const variant = experiment.variants.find((item) => item.id === variantId);
+    if (!variant) return;
+    if (!experiment.selectedModel) {
+      updateExperiment(experimentId, (current) => ({
+        ...current,
+        variants: current.variants.map((item) =>
+          item.id === variantId
+            ? {
+                ...item,
+                status: "error",
+                error: "Sélectionnez un modèle avant de lancer la génération.",
+              }
+            : item,
+        ),
+      }));
+      return;
+    }
+
+    const validationErrors = validateVariant(variant, experiment.texteSource);
+    if (validationErrors.length > 0) {
+      updateExperiment(experimentId, (current) => ({
+        ...current,
+        variants: current.variants.map((item) =>
+          item.id === variantId
+            ? { ...item, validationErrors, status: item.status === "pending" ? "idle" : item.status }
+            : item,
+        ),
+      }));
+      return;
+    }
+
+    const prompt = buildPrompt(variant, experiment.texteSource);
+
+    updateExperiment(experimentId, (current) => ({
+      ...current,
+      variants: current.variants.map((item) =>
+        item.id === variantId ? { ...item, status: "pending", error: undefined, validationErrors: [] } : item,
+      ),
+    }));
+
+    try {
+      const endpoint = `${CHAT_API_BASE}/${encodeURIComponent(experiment.selectedModel || "")}`;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: prompt,
+          max_iter: experiment.maxIter,
+          temperature: experiment.temperature,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Erreur lors de l'appel au modèle");
+      }
+
+      const payload = await response.json();
+      const generatedText = (payload?.response as string) ?? "";
+      const stats: VariantStats = {
+        promptLength: prompt.length,
+        responseLength: generatedText.length,
+        wordCount: generatedText.trim() ? generatedText.trim().split(/\s+/).length : 0,
+      };
+
+      updateExperiment(experimentId, (current) => ({
+        ...current,
+        variants: current.variants.map((item) =>
+          item.id === variantId ? { ...item, status: "success", generatedText, stats } : item,
+        ),
+      }));
+    } catch (error) {
+      updateExperiment(experimentId, (current) => ({
+        ...current,
+        variants: current.variants.map((item) =>
+          item.id === variantId
+            ? {
+                ...item,
+                status: "error",
+                generatedText: "",
+                error: error instanceof Error ? error.message : "Erreur inconnue",
+                stats: undefined,
+              }
+            : item,
+        ),
+      }));
+    }
+  };
+
+  const handleCopy = async (text: string, info: { variantId: string; type: "prompt" | "result" }) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (copyTimeoutId) window.clearTimeout(copyTimeoutId);
+      setCopiedInfo(info);
+      const timeout = window.setTimeout(() => setCopiedInfo(null), 2000);
+      setCopyTimeoutId(timeout);
+    } catch (error) {
+      console.error("Erreur lors de la copie", error);
+    }
+  };
 
   return (
-    <div className="fixed inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="w-screen h-screen flex flex-col">
-        {/* Header */}
-        <div className="border-b border-slate-700 bg-slate-800/50 backdrop-blur">
-          <div className="px-8 py-4">
-            <h1 className="text-2xl font-bold text-white mb-4">Chat avec LLM</h1>
-            
-            {/* Tabs */}
-            <div className="flex gap-2">
-              <button
-                onClick={() => setActiveTab("chat")}
-                className={`px-6 py-2 rounded-lg font-medium transition-all duration-200 ${
-                  activeTab === "chat"
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-600/50"
-                    : "bg-slate-700 text-slate-300 hover:bg-slate-600"
-                }`}
-              >
-                💬 Chat
-              </button>
-              <button
-                onClick={() => setActiveTab("history")}
-                className={`px-6 py-2 rounded-lg font-medium transition-all duration-200 ${
-                  activeTab === "history"
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-600/50"
-                    : "bg-slate-700 text-slate-300 hover:bg-slate-600"
-                }`}
-              >
-                📚 Historique
-              </button>
-            </div>
+    <div className="min-h-screen w-full bg-slate-950 text-slate-100">
+      <div className="max-w-screen-2xl mx-auto px-4 py-10 space-y-8">
+        <header className="space-y-4">
+          <div>
+            <p className="text-sm uppercase tracking-widest text-slate-400">Assistant de création d'anecdotes</p>
+            <h1 className="text-4xl font-semibold text-white">
+              Organisez vos expérimentations et comparez les résultats.
+            </h1>
           </div>
-        </div>
+          <div className="flex flex-wrap gap-4 items-center">
+            <button
+              onClick={handleAddExperiment}
+              className="px-4 py-2 rounded-xl border border-slate-700 hover:border-slate-500 text-sm font-medium"
+            >
+              Ajouter une expérimentation
+            </button>
+          </div>
+        </header>
 
-        {/* Content */}
-        <div className="flex-1 overflow-hidden">
-          {activeTab === "chat" && <ChatTab />}
-          {activeTab === "history" && <HistoryTab />}
+        <div className="space-y-10">
+          {experiments.map((experiment, index) => (
+            <ExperimentationBlock
+              key={experiment.id}
+              experiment={experiment}
+              index={index}
+              modelOptions={modelOptions}
+              copiedInfo={copiedInfo}
+              onRename={(id, name) => updateExperiment(id, (exp) => ({ ...exp, name }))}
+              onSelectModel={(id, model) => updateExperiment(id, (exp) => ({ ...exp, selectedModel: model }))}
+              onRemoveExperiment={handleRemoveExperiment}
+              onToggleExperiment={handleToggleExperiment}
+              onTextChange={handleExperimentTextChange}
+              onChangeTemperature={handleTemperatureChange}
+              onChangeMaxIter={handleMaxIterChange}
+              onAddVariant={handleAddVariant}
+              onVariantFieldChange={handleVariantFieldChange}
+              onGenerateVariant={handleGenerateVariant}
+              onDuplicateVariant={handleDuplicateVariant}
+              onRemoveVariant={handleRemoveVariant}
+              onToggleVariant={handleToggleVariant}
+              onCopy={handleCopy}
+            />
+          ))}
         </div>
       </div>
     </div>
