@@ -155,7 +155,7 @@ from models import Experimentation, Variante, Version
 from pydantic import BaseModel
 
 # Configuration
-LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://llm-chat:8001")
+LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://localhost:8000")
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 

@@ -122,7 +122,7 @@ deploy:
 
     - export APP_NAME="webapp-back"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_BACK}"
-    - export CONTAINER_PORT="8000"
+    - export CONTAINER_PORT="6000"
     - export DATABASE_URL="postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms"
     - export LLM_CHAT_URL="https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
 
@@ -133,7 +133,7 @@ deploy:
     - export APP_NAME="webapp-front"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_FRONT}"
     - export CONTAINER_PORT="80"
-    - export ENV_LLM_CHAT_URL=""
+    - export LLM_CHAT_URL=""
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
     - cat k8s/svc-webapp.yml | envsubst | $KUBECTL apply -f -     

@@ -5,7 +5,7 @@ from sqlalchemy.orm import sessionmaker
 
 # URL de connexion (Clever Cloud fournit souvent une URL complète)
 # Format: postgresql+asyncpg://user:password@host:port/dbname
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms")
+DATABASE_URL = os.getenv("DATABASE_URL", "")
 DB_SCHEMA = os.getenv("DB_SCHEMA", "sae")
 
 SQLModel.metadata.schema = DB_SCHEMA
