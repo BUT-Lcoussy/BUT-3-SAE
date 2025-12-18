@@ -148,9 +148,9 @@ deploy:
     - export APP_DB_NAME="app-mariadb"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_MARIADB}"
 
+    - cat k8s/pvc-mariadb.yml | envsubst | $KUBECTL apply -f -
     - cat k8s/dep-mariadb.yml | envsubst | $KUBECTL apply -f -
     - cat k8s/svc-mariadb.yml | envsubst | $KUBECTL apply -f -     
-    - cat k8s/ing-mariadb.yml | envsubst | $KUBECTL apply -f -
     
   rules:
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "main"'
