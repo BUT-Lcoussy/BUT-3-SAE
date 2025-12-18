@@ -150,6 +150,7 @@ import httpx
 import os
 import time
 import logging
+from typing import Optional
 
 from database import init_db, get_session
 from models import Experimentation, Variante, Version
