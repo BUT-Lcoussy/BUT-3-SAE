@@ -126,10 +126,17 @@ deploy:
     - $KUBECTL create secret docker-registry gitlab-auth --docker-server=$CI_REGISTRY --docker-username=$CI_REGISTRY_USER --docker-password=$CI_TOKEN --namespace=$K8S_NAMESPACE
     - $KUBECTL delete --ignore-not-found=true -f k8s/ 
 
+    - export APP_DB_NAME="app-mariadb"
+    - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_MARIADB}"
+
+    - cat k8s/pvc-mariadb.yml | envsubst | $KUBECTL apply -f -
+    - cat k8s/dep-mariadb.yml | envsubst | $KUBECTL apply -f -
+    - cat k8s/svc-mariadb.yml | envsubst | $KUBECTL apply -f -     
+    
     - export APP_NAME="webapp-back"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_BACK}"
     - export CONTAINER_PORT="6000"
-    - export DATABASE_URL="mysql+aiomysql://${DB_USER}:${DB_PASSWORD}@${APP_DB_NAME}-dep:3306/${DB_DATABASE}"
+    - export DATABASE_URL="mysql+aiomysql://${DB_USER}:${DB_PASSWORD}@${APP_DB_NAME}-svc:3306/${DB_DATABASE}"
     - export LLM_CHAT_URL="https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
@@ -145,13 +152,6 @@ deploy:
     - cat k8s/svc-webapp.yml | envsubst | $KUBECTL apply -f -     
     - cat k8s/ing-webapp.yml | envsubst | $KUBECTL apply -f -
 
-    - export APP_DB_NAME="app-mariadb"
-    - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_MARIADB}"
-
-    - cat k8s/pvc-mariadb.yml | envsubst | $KUBECTL apply -f -
-    - cat k8s/dep-mariadb.yml | envsubst | $KUBECTL apply -f -
-    - cat k8s/svc-mariadb.yml | envsubst | $KUBECTL apply -f -     
-    
   rules:
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "rework/add-ops"'
