@@ -58,6 +58,7 @@ metadata:
   name: tools-cloudbeaver-ing
   namespace: ns-sae-n1
 spec:
+  ingressClassName: nginx
   rules:
     - host: ns-sae-n1-tools-cloudbeaver.labs.iut-larochelle.fr
       http:
