@@ -1,4 +1,29 @@
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tools-cloudbeaver-config
+  namespace: ns-sae-n1
+data:
+  cloudbeaver.conf: |
+    {
+        "server": {
+            "serverPort": 8978,
+            "workspaceLocation": "workspace",
+            "contentRoot": "web",
+            "driversLocation": "drivers",
+            "rootURI": "/",
+            "serviceURI": "/"
+        },
+        "app": {
+            "anonymousAccessEnabled": false,
+            "supportsCustomConnections": true,
+            "publicCredentialsSaveEnabled": true,
+            "adminCredentialsSaveEnabled": true,
+            "resourceManagerEnabled": true
+        }
+    }
+---
+apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: tools-cloudbeaver-pvc
@@ -29,16 +54,27 @@ spec:
     spec:
       containers:
         - name: cloudbeaver
-          image: dbeaver/cloudbeaver:24.0.0
+          image: dbeaver/cloudbeaver:latest
+          env:
+            - name: CB_ADMIN_NAME
+              value: "cbadmin"
+            - name: CB_ADMIN_PASSWORD
+              value: "cbadmin"
           ports:
             - containerPort: 8978
           volumeMounts:
             - name: tools-cloudbeaver-pvc
               mountPath: /opt/cloudbeaver/workspace
+            - name: config-volume
+              mountPath: /opt/cloudbeaver/conf/cloudbeaver.conf
+              subPath: cloudbeaver.conf
       volumes:
         - name: tools-cloudbeaver-pvc
           persistentVolumeClaim:
             claimName: tools-cloudbeaver-pvc
+        - name: config-volume
+          configMap:
+            name: tools-cloudbeaver-config
 ---
 apiVersion: v1
 kind: Service
