@@ -24,6 +24,6 @@ spec:
             - name: DATABASE_URL
               value: "${DATABASE_URL}"
             - name: LLM_CHAT_URL
-              value: "${ENV_LLM_CHAT_URL}"
+              value: "${LLM_CHAT_URL}"
       imagePullSecrets:
         - name: gitlab-auth
