@@ -33,12 +33,12 @@ spec:
           ports:
             - containerPort: 8978
           volumeMounts:
-            - name: tools-cloudbeaver-data
+            - name: tools-cloudbeaver-pvc
               mountPath: /opt/cloudbeaver/workspace
       volumes:
-        - name: tools-cloudbeaver-data
+        - name: tools-cloudbeaver-pvc
           persistentVolumeClaim:
-            claimName: tools-cloudbeaver-data
+            claimName: tools-cloudbeaver-pvc
 ---
 apiVersion: v1
 kind: Service
