@@ -18,16 +18,16 @@ class Version(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nom: str
     temperature: float
-    role: str
-    cible: str
-    tache: str
-    contrainte: str
-    format_sortie: str
-    texte_source: str
+    role: str = Field(sa_type=Text)
+    cible: str = Field(sa_type=Text)
+    tache: str = Field(sa_type=Text)
+    contrainte: str = Field(sa_type=Text)
+    format_sortie: str = Field(sa_type=Text)
+    texte_source: str = Field(sa_type=Text)
+    reponse: str = Field(default="", sa_type=Text)
+    commentaire: Optional[str] = Field(default=None, sa_type=Text)
     retour_positif: Optional[bool] = Field(default=None)
-    commentaire: Optional[str] = Field(default=None)
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    reponse: str = ""
     response_time_ms: Optional[int] = None
     variante_id: Optional[int] = Field(default=None, foreign_key="variante.id")
     variante: Optional[Variante] = Relationship(back_populates="versions")
