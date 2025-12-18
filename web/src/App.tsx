@@ -5,8 +5,9 @@ import type { Experimentation } from "./components/experimentationTypes";
 import { createExperimentation } from "./components/experimentationTypes";
 import { buildPrompt, createVariant, validateVariant, type VariantEditableField, type VariantStats } from "./components/variantTypes";
 
-const CHAT_API_BASE = "http://localhost:8000/api/chat";
-const MODELS_ENDPOINT = "http://localhost:8000/api/getmodels";
+const LLM_CHAT_BASE_URL = (typeof window !== "undefined" && (window as any).__ENV_LLM_CHAT_URL) || "http://localhost:8000";
+const CHAT_API_BASE = `${LLM_CHAT_BASE_URL}/api/chat`;
+const MODELS_ENDPOINT = `${LLM_CHAT_BASE_URL}/api/getmodels`;
 
 type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
 
