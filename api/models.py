@@ -5,6 +5,8 @@ from sqlalchemy import Text
 
 class Experimentation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
+    titre: str = "Nouvelle expérimentation"
+    texte_source: str = Field(default="", sa_type=Text) 
     nom_modele: str
     variantes: List["Variante"] = Relationship(back_populates="experimentation")
 

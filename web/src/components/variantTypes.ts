@@ -17,6 +17,7 @@ export interface VariantStats {
 export interface Variant {
   id: string;
   dbId?: number;
+  versionId?: number;
   name: string;
   modelTitle: string;
   role: string;
@@ -26,10 +27,12 @@ export interface Variant {
   format: string;
   status: VariantStatus;
   error?: string;
-  generatedText: string;
+  generatedText?: string;
   collapsed: boolean;
   validationErrors: string[];
   stats?: VariantStats;
+  userFeedback?: 'like' | 'dislike' | null; 
+  userComment?: string;
 }
 
 export type VariantEditableField =
@@ -67,6 +70,8 @@ export const createVariant = (position: number, overrides: Partial<Variant> = {}
   collapsed: overrides.collapsed ?? false,
   validationErrors: overrides.validationErrors ?? [],
   stats: overrides.stats,
+  userFeedback: overrides.userFeedback ?? null,
+  userComment: overrides.userComment ?? "",
 });
 
 export const buildPrompt = (variant: Variant, texteSource: string) => {

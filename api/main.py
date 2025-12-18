@@ -144,12 +144,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from contextlib import asynccontextmanager
 from sqlmodel import select
+from sqlalchemy.orm import selectinload
+from fastapi.responses import StreamingResponse
 import httpx
 import os
 import time
 import logging
 
-# Imports DB et Modèles
 from database import init_db, get_session
 from models import Experimentation, Variante, Version
 from pydantic import BaseModel
@@ -196,11 +197,28 @@ class GenerateRequest(BaseModel):
     texte_source: str = ""
     temperature: float = 0.7
     max_iter: int = 1 
-    
-    # Context (facultatif, pour lier à l'existant)
     experimentation_id: int | None = None
     variante_id: int | None = None
     version_name: str = "Draft"
+
+class FeedbackUpdate(BaseModel):
+    retour_positif: bool | None = None
+    commentaire: str | None = None
+    
+# DTOs CRUD
+class ExperimentationCreate(BaseModel):
+    titre: str = "Nouvelle expérimentation"
+    nom_modele: str = ""
+    texte_source: str = ""
+
+class ExperimentationUpdate(BaseModel):
+    titre: str | None = None
+    texte_source: str | None = None
+    nom_modele: str | None = None
+
+class VarianteCreate(BaseModel):
+    experimentation_id: int
+    nom_modele: str
 
 # --- Helpers ---
 def build_prompt_string(req: GenerateRequest) -> str:
@@ -358,6 +376,95 @@ async def generic_proxy(path: str, request: Request):
 
 # --- Routes CRUD (Optionnelles pour l'affichage) ---
 @app.get("/api/experimentations")
-async def get_experimentations(db: AsyncSession = Depends(get_session)):
-    result = await db.execute(select(Experimentation))
+async def get_all_experimentations(db: AsyncSession = Depends(get_session)):
+    query = (
+        select(Experimentation)
+        .options(
+            selectinload(Experimentation.variantes).selectinload(Variante.versions)
+        )
+        .order_by(Experimentation.id)
+    )
+    result = await db.execute(query)
     return result.scalars().all()
+
+@app.post("/api/experimentations")
+async def create_experimentation(exp_in: ExperimentationCreate, db: AsyncSession = Depends(get_session)):
+    exp = Experimentation(
+        titre=exp_in.titre,
+        nom_modele=exp_in.nom_modele,
+        texte_source=exp_in.texte_source
+    )
+    db.add(exp)
+    await db.commit()
+    await db.refresh(exp)
+    
+    # Création d'une variante par défaut
+    var = Variante(nom_modele=exp.nom_modele, experimentation_id=exp.id)
+    db.add(var)
+    await db.commit()
+    
+    # Recharger pour le retour
+    query = select(Experimentation).where(Experimentation.id == exp.id).options(selectinload(Experimentation.variantes).selectinload(Variante.versions))
+    result = await db.execute(query)
+    return result.scalar_one()
+
+@app.patch("/api/experimentations/{exp_id}")
+async def update_experimentation(exp_id: int, update_data: ExperimentationUpdate, db: AsyncSession = Depends(get_session)):
+    exp = await db.get(Experimentation, exp_id)
+    if not exp:
+        raise HTTPException(status_code=404, detail="Expérimentation non trouvée")
+    
+    data = update_data.dict(exclude_unset=True)
+    for key, value in data.items():
+        setattr(exp, key, value)
+        
+    db.add(exp)
+    await db.commit()
+    await db.refresh(exp)
+    return exp
+
+@app.delete("/api/experimentations/{exp_id}")
+async def delete_experimentation(exp_id: int, db: AsyncSession = Depends(get_session)):
+    exp = await db.get(Experimentation, exp_id)
+    if not exp:
+        raise HTTPException(status_code=404, detail="Non trouvée")
+    await db.delete(exp)
+    await db.commit()
+    return {"success": True}
+
+# --- Routes CRUD Variante ---
+
+@app.post("/api/variantes")
+async def create_variante(var_in: VarianteCreate, db: AsyncSession = Depends(get_session)):
+    var = Variante(nom_modele=var_in.nom_modele, experimentation_id=var_in.experimentation_id)
+    db.add(var)
+    await db.commit()
+    await db.refresh(var)
+    return var
+
+@app.delete("/api/variantes/{var_id}")
+async def delete_variante(var_id: int, db: AsyncSession = Depends(get_session)):
+    var = await db.get(Variante, var_id)
+    if not var:
+        raise HTTPException(status_code=404, detail="Non trouvée")
+    await db.delete(var)
+    await db.commit()
+    return {"success": True}
+
+
+
+# --- Route Patch Version (Feedback) ---
+@app.patch("/api/versions/{version_id}")
+async def update_version_feedback(version_id: int, feedback: FeedbackUpdate, db: AsyncSession = Depends(get_session)):
+    version = await db.get(Version, version_id)
+    if not version:
+        raise HTTPException(status_code=404, detail="Version introuvable")
+
+    if feedback.retour_positif is not None:
+        version.retour_positif = feedback.retour_positif
+    if feedback.commentaire is not None:
+        version.commentaire = feedback.commentaire
+        
+    db.add(version)
+    await db.commit()
+    return {"success": True}
