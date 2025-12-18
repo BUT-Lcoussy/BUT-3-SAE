@@ -1,20 +1,14 @@
 import os
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import SQLModel
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-# URL de connexion (Clever Cloud fournit souvent une URL complète)
-# Format: postgresql+asyncpg://user:password@host:port/dbname
-DATABASE_URL = os.getenv("DATABASE_URL", "")
-DB_SCHEMA = os.getenv("DB_SCHEMA", "sae")
-
-SQLModel.metadata.schema = DB_SCHEMA
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 engine = create_async_engine(DATABASE_URL, echo=True, future=True)
 
 async def init_db():
     async with engine.begin() as conn:
-        await conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {DB_SCHEMA}"))
         await conn.run_sync(SQLModel.metadata.create_all)
 
 async def get_session() -> AsyncSession:

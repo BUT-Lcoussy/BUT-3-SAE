@@ -3,6 +3,6 @@ uvicorn
 requests
 httpx
 sqlmodel
-asyncpg
-psycopg2-binary
+aiomysql
+cryptography
 python-dotenv
