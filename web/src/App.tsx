@@ -473,15 +473,14 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         const resExps = await fetch(`${API_BASE}/experimentations`);
         if (resExps.ok) {
           const dbExps = await resExps.json();
-          if (dbExps && dbExps.length > 0) {
-            // Mapping: On transforme les données DB en état Frontend
+          if (Array.isArray(dbExps) && dbExps.length > 0) {            // Mapping: On transforme les données DB en état Frontend
             const mappedExps = dbExps.map((d: any) => ({
               id: d.id.toString(), // ID Front aligné sur ID DB
               dbId: d.id,
               name: d.titre,
               texteSource: d.texte_source || "",
               selectedModel: d.nom_modele,
-              variants: d.variantes.map((v: any) => {
+              variants: (d.variantes || []).map((v: any) => {
                 // On récupère la DERNIÈRE version pour restaurer l'état du formulaire
                 const lastVer = v.versions && v.versions.length > 0 
                   ? v.versions[v.versions.length - 1] 
