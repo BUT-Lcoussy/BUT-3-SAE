@@ -16,13 +16,14 @@ export interface VariantStats {
 
 export interface Variant {
   id: string;
+  dbId?: number;
   name: string;
   modelTitle: string;
   role: string;
   target: string;
   task: string;
-  constraints: string;
-  outputFormat: string;
+  constraint: string;
+  format: string;
   status: VariantStatus;
   error?: string;
   generatedText: string;
@@ -58,8 +59,8 @@ export const createVariant = (position: number, overrides: Partial<Variant> = {}
   role: overrides.role ?? DEFAULT_ROLE,
   target: overrides.target ?? "",
   task: overrides.task ?? DEFAULT_TASK,
-  constraints: overrides.constraints ?? DEFAULT_CONSTRAINTS,
-  outputFormat: overrides.outputFormat ?? DEFAULT_FORMAT,
+  constraint: overrides.constraint ?? DEFAULT_CONSTRAINTS,
+  format: overrides.format ?? DEFAULT_FORMAT,
   status: overrides.status ?? "idle",
   error: overrides.error,
   generatedText: overrides.generatedText ?? "",
@@ -77,10 +78,10 @@ export const buildPrompt = (variant: Variant, texteSource: string) => {
     `Tâche : ${variant.task.trim()}`,
     "",
     "Contraintes :",
-    variant.constraints.trim(),
+    variant.constraint.trim(),
     "",
     "Format de sortie :",
-    variant.outputFormat.trim(),
+    variant.format.trim(),
     "",
     "Texte source :",
     texteSource.trim(),
@@ -104,7 +105,7 @@ export const validateVariant = (variant: Variant, texteSource: string) => {
     errors.push("Le champ Tâche est obligatoire.");
   }
 
-  if (!variant.outputFormat.trim()) {
+  if (!variant.format.trim()) {
     errors.push("Le Format de sortie est obligatoire.");
   }
 

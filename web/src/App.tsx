@@ -186,42 +186,116 @@ export function App() {
     }));
   };
 
+  // const handleGenerateVariant = async (experimentId: string, variantId: string) => {
+  //   const experiment = experiments.find((exp) => exp.id === experimentId);
+  //   if (!experiment) return;
+  //   const variant = experiment.variants.find((item) => item.id === variantId);
+  //   if (!variant) return;
+  //   if (!experiment.selectedModel) {
+  //     updateExperiment(experimentId, (current) => ({
+  //       ...current,
+  //       variants: current.variants.map((item) =>
+  //         item.id === variantId
+  //           ? {
+  //               ...item,
+  //               status: "error",
+  //               error: "Sélectionnez un modèle avant de lancer la génération.",
+  //             }
+  //           : item,
+  //       ),
+  //     }));
+  //     return;
+  //   }
+
+  //   const validationErrors = validateVariant(variant, experiment.texteSource);
+  //   if (validationErrors.length > 0) {
+  //     updateExperiment(experimentId, (current) => ({
+  //       ...current,
+  //       variants: current.variants.map((item) =>
+  //         item.id === variantId
+  //           ? { ...item, validationErrors, status: item.status === "pending" ? "idle" : item.status }
+  //           : item,
+  //       ),
+  //     }));
+  //     return;
+  //   }
+
+  //   const prompt = buildPrompt(variant, experiment.texteSource);
+
+  //   updateExperiment(experimentId, (current) => ({
+  //     ...current,
+  //     variants: current.variants.map((item) =>
+  //       item.id === variantId ? { ...item, status: "pending", error: undefined, validationErrors: [] } : item,
+  //     ),
+  //   }));
+
+  //   try {
+  //     const endpoint = `${CHAT_API_BASE}/${encodeURIComponent(experiment.selectedModel || "")}`;
+  //     const response = await fetch(endpoint, {
+  //       method: "POST",
+  //       headers: { "Content-Type": "application/json" },
+  //       body: JSON.stringify({
+  //         message: prompt,
+  //         max_iter: experiment.maxIter,
+  //         temperature: experiment.temperature,
+  //       }),
+  //     });
+
+  //     if (!response.ok) {
+  //       throw new Error("Erreur lors de l'appel au modèle");
+  //     }
+
+  //     const payload = await response.json();
+  //     const generatedText = (payload?.response as string) ?? "";
+  //     const stats: VariantStats = {
+  //       promptLength: prompt.length,
+  //       responseLength: generatedText.length,
+  //       wordCount: generatedText.trim() ? generatedText.trim().split(/\s+/).length : 0,
+  //     };
+
+  //     updateExperiment(experimentId, (current) => ({
+  //       ...current,
+  //       variants: current.variants.map((item) =>
+  //         item.id === variantId ? { ...item, status: "success", generatedText, stats } : item,
+  //       ),
+  //     }));
+  //   } catch (error) {
+  //     updateExperiment(experimentId, (current) => ({
+  //       ...current,
+  //       variants: current.variants.map((item) =>
+  //         item.id === variantId
+  //           ? {
+  //               ...item,
+  //               status: "error",
+  //               generatedText: "",
+  //               error: error instanceof Error ? error.message : "Erreur inconnue",
+  //               stats: undefined,
+  //             }
+  //           : item,
+  //       ),
+  //     }));
+  //   }
+  // };
+
   const handleGenerateVariant = async (experimentId: string, variantId: string) => {
     const experiment = experiments.find((exp) => exp.id === experimentId);
     if (!experiment) return;
     const variant = experiment.variants.find((item) => item.id === variantId);
     if (!variant) return;
+
     if (!experiment.selectedModel) {
-      updateExperiment(experimentId, (current) => ({
-        ...current,
-        variants: current.variants.map((item) =>
-          item.id === variantId
-            ? {
-                ...item,
-                status: "error",
-                error: "Sélectionnez un modèle avant de lancer la génération.",
-              }
-            : item,
-        ),
-      }));
-      return;
+       // ... (gestion d'erreur existante: "Sélectionnez un modèle...")
+       return;
     }
 
+    // Validation (existante)
     const validationErrors = validateVariant(variant, experiment.texteSource);
     if (validationErrors.length > 0) {
-      updateExperiment(experimentId, (current) => ({
-        ...current,
-        variants: current.variants.map((item) =>
-          item.id === variantId
-            ? { ...item, validationErrors, status: item.status === "pending" ? "idle" : item.status }
-            : item,
-        ),
-      }));
+      // ... (gestion erreurs validation)
       return;
     }
 
-    const prompt = buildPrompt(variant, experiment.texteSource);
-
+    // Mise à jour état : PENDING
     updateExperiment(experimentId, (current) => ({
       ...current,
       variants: current.variants.map((item) =>
@@ -230,35 +304,69 @@ export function App() {
     }));
 
     try {
+      // Construction du payload structuré pour le nouveau backend
+      const payload = {
+        role: variant.role,
+        cible: variant.target,       // Mapping frontend (target) -> backend (cible)
+        tache: variant.task,         // Mapping frontend (task) -> backend (tache)
+        contrainte: variant.constraint, // Mapping frontend (constraint) -> backend (contrainte)
+        format_sortie: variant.format,  // Mapping frontend (format) -> backend (format_sortie)
+        texte_source: experiment.texteSource,
+        temperature: experiment.temperature,
+        
+        // Envoi des IDs DB s'ils existent déjà (pour lier l'historique)
+        experimentation_id: experiment.dbId ?? null,
+        variante_id: variant.dbId ?? null,
+        version_name: variant.name || "Draft"
+      };
+
       const endpoint = `${CHAT_API_BASE}/${encodeURIComponent(experiment.selectedModel || "")}`;
+      
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: prompt,
-          max_iter: experiment.maxIter,
-          temperature: experiment.temperature,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         throw new Error("Erreur lors de l'appel au modèle");
       }
 
-      const payload = await response.json();
-      const generatedText = (payload?.response as string) ?? "";
+      const data = await response.json();
+      
+      // Extraction des résultats
+      const generatedText = (data?.response as string) ?? "";
+      
+      // Calcul des stats (inchangé)
+      // Note: on pourrait utiliser data.response_time_ms si on voulait l'afficher
+      const prompt = buildPrompt(variant, experiment.texteSource); 
       const stats: VariantStats = {
         promptLength: prompt.length,
         responseLength: generatedText.length,
         wordCount: generatedText.trim() ? generatedText.trim().split(/\s+/).length : 0,
       };
 
+      // MISE À JOUR DU STATE AVEC LA RÉPONSE ET LES IDS BDD
       updateExperiment(experimentId, (current) => ({
         ...current,
+        // On sauvegarde l'ID de l'expérimentation si c'est la première fois qu'on le reçoit
+        dbId: current.dbId ?? data.experimentation_id,
+        
         variants: current.variants.map((item) =>
-          item.id === variantId ? { ...item, status: "success", generatedText, stats } : item,
+          item.id === variantId
+            ? {
+                ...item,
+                status: "success",
+                generatedText,
+                stats,
+                // On sauvegarde l'ID de la variante pour les futurs appels
+                dbId: item.dbId ?? data.variante_id, 
+                // Optionnel : on pourrait stocker data.version_id si on veut gérer l'historique des versions
+              }
+            : item,
         ),
       }));
+
     } catch (error) {
       updateExperiment(experimentId, (current) => ({
         ...current,

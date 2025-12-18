@@ -4,6 +4,7 @@ const generateId = () => Math.random().toString(36).slice(2, 10);
 
 export interface Experimentation {
   id: string;
+  dbId?: number;
   name: string;
   texteSource: string;
   variants: Variant[];
