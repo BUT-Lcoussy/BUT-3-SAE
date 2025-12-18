@@ -129,7 +129,7 @@ deploy:
     - export APP_NAME="webapp-back"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_BACK}"
     - export CONTAINER_PORT="6000"
-    - export DATABASE_URL="mysql+aiomysql://${DB_USER}:${DB_PASSWORD}@${APP_DB_NAME}-svc:3306/${DB_DATABASE}"
+    - export DATABASE_URL="mysql+aiomysql://${DB_USER}:${DB_PASSWORD}@${APP_DB_NAME}-dep:3306/${DB_DATABASE}"
     - export LLM_CHAT_URL="https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
 
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
