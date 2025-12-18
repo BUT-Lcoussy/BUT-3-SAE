@@ -9,7 +9,7 @@ const WEBAPP_BACK_URL = (typeof window !== "undefined" && (window as any).WEBAPP
 const API_BASE = `${WEBAPP_BACK_URL}/api`;
 const PROXY_API_BASE = `${API_BASE}/llmchat`;
 const GETMODELS_PROXY_API_BASE = `${PROXY_API_BASE}/getmodels`;
-const CHAT_PROXY_API_BASE = `${PROXY_API_BASE}/chat`;
+const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;
 // const MODELS_ENDPOINT = `${LLM_CHAT_BASE_URL}/api/getmodels`;
 // const MODELS_ENDPOINT = `${PROXY_API_BASE}/getmodels`;
 
