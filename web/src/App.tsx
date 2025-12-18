@@ -24,7 +24,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   const [copiedInfo, setCopiedInfo] = useState<CopyInfo>(null);
   const [copyTimeoutId, setCopyTimeoutId] = useState<number | null>(null);
 
-  // --- 1. Chargement Initial (Modèles + Données BDD) ---
+  // --- 1. Chargement Initial ---
   useEffect(() => {
     const initData = async () => {
       // A. Modèles
@@ -39,36 +39,33 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         setModelOptions(["mistral:7b", "gemma:2b"]);
       }
 
-      // B. Expérimentations existantes
+      // B. Expérimentations
       try {
         const resExps = await fetch(`${API_BASE}/experimentations`);
         if (resExps.ok) {
           const dbExps = await resExps.json();
-          if (Array.isArray(dbExps) && dbExps.length > 0) {            // Mapping: On transforme les données DB en état Frontend
+          if (Array.isArray(dbExps) && dbExps.length > 0) {            
             const mappedExps = dbExps.map((d: any) => ({
-              id: d.id.toString(), // ID Front aligné sur ID DB
+              id: d.id.toString(), 
               dbId: d.id,
               name: d.titre,
               texteSource: d.texte_source || "",
               selectedModel: d.nom_modele,
+              // Grâce au backend corrigé, d.variantes existe maintenant
               variants: (d.variantes || []).map((v: any) => {
-                // On récupère la DERNIÈRE version pour restaurer l'état du formulaire
-                const lastVer = v.versions && v.versions.length > 0 
-                  ? v.versions[v.versions.length - 1] 
-                  : null;
+                const versions = v.versions || [];
+                const lastVer = versions.length > 0 ? versions[versions.length - 1] : null;
 
                 return {
                   id: v.id.toString(),
                   dbId: v.id,
                   versionId: lastVer?.id,
                   name: `Variante ${v.id}`,
-                  // Restauration des champs
                   role: lastVer?.role || "",
                   target: lastVer?.cible || "",
                   task: lastVer?.tache || "",
                   constraint: lastVer?.contrainte || "",
                   format: lastVer?.format_sortie || "",
-                  // Restauration résultat
                   status: lastVer ? "success" : "idle",
                   generatedText: lastVer?.reponse || "",
                   userFeedback: lastVer?.retour_positif === true ? 'like' : lastVer?.retour_positif === false ? 'dislike' : null,
@@ -84,7 +81,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
             }));
             setExperiments(mappedExps);
           } else {
-             // Si vide, on laisse vide pour inviter à créer
              setExperiments([]);
           }
         }
@@ -93,24 +89,20 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     initData();
   }, [API_BASE, GETMODELS_PROXY_API_BASE]);
 
-  // Timeout copie
   useEffect(() => () => {
       if (copyTimeoutId) window.clearTimeout(copyTimeoutId);
     }, [copyTimeoutId]);
 
-  // Helper de mise à jour locale
   const updateExperimentLocal = (experimentId: string, updater: (experiment: Experimentation) => Experimentation) => {
     setExperiments((prev) => prev.map((experiment) => (experiment.id === experimentId ? updater(experiment) : experiment)));
   };
 
-  // --- 2. Actions Expérimentations (CRUD) ---
+  // --- ACTIONS ---
 
   const handleAddExperiment = async () => {
     try {
-        // 1. Appel API
         const res = await fetch(`${API_BASE}/experimentations`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+            method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ 
                 titre: `Expérimentation ${experiments.length + 1}`,
                 nom_modele: modelOptions[0] || "mistral:7b",
@@ -120,29 +112,16 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         if(!res.ok) throw new Error("Erreur création");
         const newExpDb = await res.json();
         
-        // --- CORRECTION : Gestion défensive ---
-        // Si le backend (pas à jour) ne renvoie pas "variantes", on utilise un tableau vide
-        const dbVariants = newExpDb.variantes || [];
+        // Lazy Save: On crée une variante locale, le backend ne le fait plus
+        const localVariant = createVariant(1);
 
-        // Si aucune variante n'est renvoyée par la DB, on en crée une locale par défaut (Fallback)
-        const localVariants = dbVariants.length > 0 
-            ? dbVariants.map((v: any) => ({
-                 id: v.id.toString(),
-                 dbId: v.id,
-                 name: "Variante 1",
-                 role: "", target: "", task: "", constraint: "", format: "",
-                 status: "idle", validationErrors: [], collapsed: false
-            }))
-            : [createVariant(1)]; // <-- Fallback important pour éviter l'écran blanc
-
-        // 2. Mise à jour State
         const newLocalExp: Experimentation = {
             id: newExpDb.id.toString(),
             dbId: newExpDb.id,
             name: newExpDb.titre,
             texteSource: "",
             selectedModel: newExpDb.nom_modele,
-            variants: localVariants,
+            variants: [localVariant],
             variantCounter: 1,
             collapsed: false,
             temperature: 0.7,
@@ -161,84 +140,55 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     setExperiments((prev) => prev.filter((experiment) => experiment.id !== experimentId));
   };
 
-  // Modification Titre (Renommage)
-  const handleRenameExperiment = (id: string, newName: string) => {
-    updateExperimentLocal(id, (exp) => {
-       if(exp.dbId) {
-         fetch(`${API_BASE}/experimentations/${exp.dbId}`, {
-           method: "PATCH", headers: {"Content-Type": "application/json"},
-           body: JSON.stringify({ titre: newName })
-         }).catch(console.error);
-       }
-       return { ...exp, name: newName };
-    });
-  };
-
-  // Modification Texte Source
-  const handleExperimentTextChange = (experimentId: string, value: string) => {
-    updateExperimentLocal(experimentId, (experiment) => {
-       if(experiment.dbId) {
-         // (Optionnel: ajouter debounce ici pour éviter trop d'appels)
-         fetch(`${API_BASE}/experimentations/${experiment.dbId}`, {
-             method: "PATCH", headers: { "Content-Type": "application/json" },
-             body: JSON.stringify({ texte_source: value })
-         }).catch(console.error);
-       }
-       return { ...experiment, texteSource: value };
-    });
-  };
-
-  // Modification Modèle
-  const handleSelectModel = (id: string, model: string) => {
-      updateExperimentLocal(id, (exp) => {
-        if(exp.dbId) {
-            fetch(`${API_BASE}/experimentations/${exp.dbId}`, {
-            method: "PATCH", headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({ nom_modele: model })
-            }).catch(console.error);
-        }
-        return { ...exp, selectedModel: model };
-    });
-  };
-
-  // --- 3. Actions Variantes (CRUD) ---
+  // --- VARIANTE : LAZY SAVE ---
 
   const handleAddVariant = async (experimentId: string) => {
-    const exp = experiments.find(e => e.id === experimentId);
-    if (!exp) return;
+    // Local uniquement
+    updateExperimentLocal(experimentId, (experiment) => {
+        const nextIndex = experiment.variantCounter + 1;
+        const newVariant = createVariant(nextIndex);
+        return {
+            ...experiment,
+            variantCounter: nextIndex,
+            variants: [...experiment.variants, newVariant],
+        };
+    });
+  };
 
-    try {
-        // 1. Création BDD
-        const res = await fetch(`${API_BASE}/variantes`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ 
-                experimentation_id: exp.dbId,
-                nom_modele: exp.selectedModel
-            })
-        });
-        const newVarDb = await res.json();
+  const handleDuplicateVariant = (experimentId: string, variantId: string) => {
+    // Local uniquement
+    const experiment = experiments.find((item) => item.id === experimentId);
+    if (!experiment) return;
+    const sourceVariant = experiment.variants.find((variant) => variant.id === variantId);
+    if (!sourceVariant) return;
+    
+    // Copie sans IDs DB
+    const { id: _unused, dbId: _unusedDb, versionId: _unusedVer, ...rest } = sourceVariant;
 
-        // 2. Mise à jour UI
-        updateExperimentLocal(experimentId, (experiment) => {
-            const nextIndex = experiment.variantCounter + 1;
-            const newVariant = createVariant(nextIndex);
-            newVariant.dbId = newVarDb.id; 
-            newVariant.id = newVarDb.id.toString(); 
-            
-            return {
-                ...experiment,
-                variantCounter: nextIndex,
-                variants: [...experiment.variants, newVariant],
-            };
-        });
-    } catch (e) { console.error(e); }
+    updateExperimentLocal(experimentId, (current) => {
+        const nextIndex = current.variantCounter + 1;
+        return {
+          ...current,
+          variantCounter: nextIndex,
+          variants: [
+            ...current.variants,
+            createVariant(nextIndex, {
+              ...rest,
+              name: `${sourceVariant.name} (copie)`,
+              // On reset le feedback et commentaire sur la copie
+              userFeedback: null,
+              userComment: "",
+            }),
+          ],
+        };
+    });
   };
 
   const handleRemoveVariant = async (experimentId: string, variantId: string) => {
     const exp = experiments.find(e => e.id === experimentId);
     const variant = exp?.variants.find(v => v.id === variantId);
     
+    // Si elle existe en DB (a un dbId), on supprime via API. Sinon juste local.
     if (variant?.dbId) {
         await fetch(`${API_BASE}/variantes/${variant.dbId}`, { method: "DELETE" });
     }
@@ -249,72 +199,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     });
   };
 
-  const handleDuplicateVariant = (experimentId: string, variantId: string) => {
-    // Dupliquer = Créer une nouvelle variante en DB + Copier les champs localement
-    const experiment = experiments.find((item) => item.id === experimentId);
-    if (!experiment) return;
-    const sourceVariant = experiment.variants.find((variant) => variant.id === variantId);
-    if (!sourceVariant) return;
-    
-    // On utilise la logique d'ajout standard, puis on mettra à jour les champs
-    // Note: Pour faire propre, il faudrait chainé addVariant puis updateVariantLocal.
-    // Ici on fait une version simplifiée qui recrée la variante manuellement pour copier les champs
-    
-    // 1. Appel API Création
-    fetch(`${API_BASE}/variantes`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ experimentation_id: experiment.dbId, nom_modele: experiment.selectedModel })
-    }).then(r => r.json()).then(newVarDb => {
-        updateExperimentLocal(experimentId, (current) => {
-            const nextIndex = current.variantCounter + 1;
-            const { id: _unused, dbId: _unusedDb, versionId: _unusedVer, ...rest } = sourceVariant;
-            
-            return {
-              ...current,
-              variantCounter: nextIndex,
-              variants: [
-                ...current.variants,
-                createVariant(nextIndex, {
-                  ...rest,
-                  id: newVarDb.id.toString(), // ID DB
-                  dbId: newVarDb.id,          // ID DB
-                  name: `${sourceVariant.name} (copie)`,
-                  collapsed: false,
-                  status: "idle",
-                  generatedText: "",
-                  error: undefined,
-                  validationErrors: [],
-                  stats: undefined,
-                  userFeedback: null,
-                  userComment: ""
-                }),
-              ],
-            };
-        });
-    });
-  };
-
-  // --- 4. Modification Locale des Champs (Formulaire) ---
-  const handleVariantFieldChange = (
-    experimentId: string,
-    variantId: string,
-    field: VariantEditableField,
-    value: string,
-  ) => {
-    updateExperimentLocal(experimentId, (experiment) => {
-      const updatedVariants = experiment.variants.map((variant) => {
-        if (variant.id !== variantId) return variant;
-        const updated = { ...variant, [field]: value } as typeof variant;
-        if (variant.validationErrors.length > 0) {
-          return { ...updated, validationErrors: validateVariant(updated, experiment.texteSource) };
-        }
-        return updated;
-      });
-      return { ...experiment, variants: updatedVariants };
-    });
-  };
-
-  // --- 5. Génération (Création de Version) ---
+  // --- GÉNÉRATION (Sauvegarde réelle de la Variante et Version) ---
   const handleGenerateVariant = async (experimentId: string, variantId: string) => {
     const experiment = experiments.find((exp) => exp.id === experimentId);
     if (!experiment) return;
@@ -323,21 +208,17 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
 
     if (!experiment.selectedModel) return;
 
-    // Validation
     const validationErrors = validateVariant(variant, experiment.texteSource);
     if (validationErrors.length > 0) {
       updateExperimentLocal(experimentId, (current) => ({
         ...current,
         variants: current.variants.map((item) =>
-          item.id === variantId
-            ? { ...item, validationErrors, status: item.status === "pending" ? "idle" : item.status }
-            : item,
+          item.id === variantId ? { ...item, validationErrors, status: item.status === "pending" ? "idle" : item.status } : item,
         ),
       }));
       return;
     }
 
-    // Pending
     updateExperimentLocal(experimentId, (current) => ({
       ...current,
       variants: current.variants.map((item) =>
@@ -355,8 +236,8 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         texte_source: experiment.texteSource,
         temperature: experiment.temperature,
         max_iter: experiment.maxIter,
-        // IDs pour lier à la BDD
         experimentation_id: experiment.dbId ?? null,
+        // Si dbId est null, le backend créera la variante
         variante_id: variant.dbId ?? null,
         version_name: variant.name || "Draft"
       };
@@ -381,7 +262,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
 
       updateExperimentLocal(experimentId, (current) => ({
         ...current,
-        // On récupère l'ID Exp si c'était la première fois (cas rare maintenant qu'on crée au début)
         dbId: current.dbId ?? data.experimentation_id,
         variants: current.variants.map((item) =>
           item.id === variantId
@@ -390,8 +270,9 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
                 status: "success",
                 generatedText,
                 stats,
-                dbId: item.dbId ?? data.variante_id,
-                versionId: data.version_id, // C'est la nouvelle version active
+                // On met à jour avec les IDs reçus du backend
+                dbId: data.variante_id,
+                versionId: data.version_id,
                 userFeedback: null,
                 userComment: ""
               }
@@ -416,7 +297,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     }
   };
 
-  // --- 6. Feedback (Version) ---
+  // --- FEEDBACK ---
   const handleRateVariant = async (experimentId: string, variantId: string, isLike: boolean | null) => {
     let versionIdToUpdate: number | undefined;
 
@@ -442,11 +323,18 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   };
 
   const handleCommentVariant = async (experimentId: string, variantId: string, comment: string) => {
-    let versionIdToUpdate: number | undefined;
+    const exp = experiments.find(e => e.id === experimentId);
+    const variant = exp?.variants.find(v => v.id === variantId);
+
+    // CONTRAINTE : Verif Like/Dislike
+    if (variant && variant.userFeedback === null && comment.trim() !== "") {
+        alert("Vous devez donner un avis (Like ou Dislike) avant de commenter.");
+        return; 
+    }
+
+    let versionIdToUpdate = variant?.versionId;
     
     updateExperimentLocal(experimentId, (exp) => {
-      const variant = exp.variants.find((v) => v.id === variantId);
-      if (variant) versionIdToUpdate = variant.versionId;
       return {
         ...exp,
         variants: exp.variants.map((v) =>
@@ -463,7 +351,53 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     }
   };
 
-  // Handlers UI Simples
+  // --- UTILS ---
+  const handleRenameExperiment = (id: string, newName: string) => {
+    updateExperimentLocal(id, (exp) => {
+       if(exp.dbId) {
+         fetch(`${API_BASE}/experimentations/${exp.dbId}`, {
+           method: "PATCH", headers: {"Content-Type": "application/json"},
+           body: JSON.stringify({ titre: newName })
+         }).catch(console.error);
+       }
+       return { ...exp, name: newName };
+    });
+  };
+  const handleExperimentTextChange = (experimentId: string, value: string) => {
+    updateExperimentLocal(experimentId, (experiment) => {
+       if(experiment.dbId) {
+         fetch(`${API_BASE}/experimentations/${experiment.dbId}`, {
+             method: "PATCH", headers: { "Content-Type": "application/json" },
+             body: JSON.stringify({ texte_source: value })
+         }).catch(console.error);
+       }
+       return { ...experiment, texteSource: value };
+    });
+  };
+  const handleSelectModel = (id: string, model: string) => {
+      updateExperimentLocal(id, (exp) => {
+        if(exp.dbId) {
+            fetch(`${API_BASE}/experimentations/${exp.dbId}`, {
+            method: "PATCH", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ nom_modele: model })
+            }).catch(console.error);
+        }
+        return { ...exp, selectedModel: model };
+    });
+  };
+  const handleVariantFieldChange = (experimentId: string, variantId: string, field: VariantEditableField, value: string) => {
+    updateExperimentLocal(experimentId, (experiment) => {
+      const updatedVariants = experiment.variants.map((variant) => {
+        if (variant.id !== variantId) return variant;
+        const updated = { ...variant, [field]: value } as typeof variant;
+        if (variant.validationErrors.length > 0) {
+          return { ...updated, validationErrors: validateVariant(updated, experiment.texteSource) };
+        }
+        return updated;
+      });
+      return { ...experiment, variants: updatedVariants };
+    });
+  };
   const handleToggleExperiment = (experimentId: string) => {
     updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, collapsed: !experiment.collapsed }));
   };
@@ -518,7 +452,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
               index={index}
               modelOptions={modelOptions}
               copiedInfo={copiedInfo}
-              // Actions passées aux composants enfants
               onRename={handleRenameExperiment}
               onSelectModel={handleSelectModel}
               onRemoveExperiment={handleRemoveExperiment}
