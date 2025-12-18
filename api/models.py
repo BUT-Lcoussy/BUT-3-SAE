@@ -1,6 +1,7 @@
 from typing import Optional, List
 from datetime import datetime
 from sqlmodel import Field, SQLModel, Relationship
+from sqlalchemy import Text 
 
 class Experimentation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
