@@ -327,35 +327,37 @@ async def generate_and_save(
 # Cette route ne touche pas à la BDD, elle sert de passe-plat
 from fastapi.responses import StreamingResponse
 
-@app.api_route("/api/llmchat/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
+@app.api_route("/api/llmchat/{path:path}", methods=["GET","POST","PUT","DELETE","OPTIONS"])
 async def generic_proxy(path: str, request: Request):
-    """
-    Proxy direct: /api/llmchat/<path> -> LLM_CHAT_URL/<path>
-    """
+
     url = f"{LLM_CHAT_URL}/{path}"
-    query = request.url.query
-    if query:
-        url += f"?{query}"
-        
+    if request.url.query:
+        url += f"?{request.url.query}"
+
     proxy_headers = filter_headers(dict(request.headers))
-    
-    # On lit le body
-    body = await request.body()
 
     async with httpx.AsyncClient() as client:
-        req = client.build_request(
-            request.method,
-            url,
-            headers=proxy_headers,
-            content=body
-        )
-        # On utilise stream=True pour supporter le streaming si le backend le fait
+        if request.method in ("POST", "PUT", "PATCH"):
+            body = await request.body()
+            req = client.build_request(
+                request.method,
+                url,
+                headers=proxy_headers,
+                content=body,
+            )
+        else:
+            req = client.build_request(
+                request.method,
+                url,
+                headers=proxy_headers,
+            )
+
         r = await client.send(req, stream=True)
-        
+
         return StreamingResponse(
             r.aiter_bytes(),
             status_code=r.status_code,
-            headers=filter_headers(r.headers)
+            headers=filter_headers(dict(r.headers)),
         )
 
 # --- Routes CRUD (Optionnelles pour l'affichage) ---
