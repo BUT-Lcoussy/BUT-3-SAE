@@ -163,7 +163,7 @@ logger = logging.getLogger(__name__)
 # En-têtes à ne pas transférer
 HOP_BY_HOP_HEADERS = {
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
-    "te", "trailer", "transfer-encoding", "upgrade", "host"
+    "te", "trailer", "transfer-encoding", "upgrade", "host", "content-length", "content-encoding"
 }
 
 @asynccontextmanager
@@ -397,12 +397,7 @@ async def create_experimentation(exp_in: ExperimentationCreate, db: AsyncSession
     db.add(exp)
     await db.commit()
     await db.refresh(exp)
-    
-    # Création d'une variante par défaut
-    var = Variante(nom_modele=exp.nom_modele, experimentation_id=exp.id)
-    db.add(var)
-    await db.commit()
-    
+        
     # Recharger pour le retour
     query = select(Experimentation).where(Experimentation.id == exp.id).options(selectinload(Experimentation.variantes).selectinload(Variante.versions))
     result = await db.execute(query)
