@@ -15,8 +15,8 @@ spec:
         app: but3-sae-n1-${APP_DB_NAME}
     spec:
       containers:
-        - image: mariadb:10.11
-          name: mariadb
+        - name: ${APP_DB_NAME}-sae
+          image: ${DOCKER_IMAGE_TAG_HARBOR}
           env:
             - name: MARIADB_ROOT_PASSWORD
               value: "${DB_PASSWORD}" 

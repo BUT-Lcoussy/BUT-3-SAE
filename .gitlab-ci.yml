@@ -17,6 +17,7 @@ variables:
   DOCKER_IMAGE_TAG_BACK: webapp-back:$CI_COMMIT_SHORT_SHA
   FULL_IMAGE_BACK: $CI_REGISTRY/$CI_PROJECT/$DOCKER_IMAGE_TAG_BACK
   FULL_IMAGE_LATEST_BACK: $CI_REGISTRY/$CI_PROJECT/webapp-back:latest
+  FULL_IMAGE_MARIADB: $CI_REGISTRY/mariadb/mariadb-10.10.2
   DB_DATABASE: sae
   DB_USER: admin
   DB_PASSWORD: admin
@@ -145,6 +146,7 @@ deploy:
     - cat k8s/ing-webapp.yml | envsubst | $KUBECTL apply -f -
 
     - export APP_DB_NAME="app-mariadb"
+    - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_MARIADB}"
 
     - cat k8s/dep-mariadb.yml | envsubst | $KUBECTL apply -f -
     - cat k8s/svc-mariadb.yml | envsubst | $KUBECTL apply -f -     
