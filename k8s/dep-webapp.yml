@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${APP_NAME}-dep
+  namespace: ns-sae-n1
+  labels:
+    app: but3-sae-n1-${APP_NAME}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      component: but3-sae-n1-${APP_NAME}
+  template:
+    metadata:
+      labels:
+        component: but3-sae-n1-${APP_NAME}
+    spec:
+      containers:
+        - name: ${APP_NAME}-sae
+          image: ${DOCKER_IMAGE_TAG_HARBOR}
+          ports:
+            - containerPort: ${CONTAINER_PORT}
+          env:
+            - name: DATABASE_URL
+              value: "${DATABASE_URL}"
+            - name: LLM_CHAT_URL
+              value: "${ENV_LLM_CHAT_URL}"
+      imagePullSecrets:
+        - name: gitlab-auth
