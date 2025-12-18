@@ -191,6 +191,7 @@ class GenerateRequest(BaseModel):
     format_sortie: str = ""
     texte_source: str = ""
     temperature: float = 0.7
+    max_iter: int = 1 
     
     # Context (facultatif, pour lier à l'existant)
     experimentation_id: int | None = None
@@ -213,41 +214,33 @@ def filter_headers(headers):
     return {k: v for k, v in headers.items() if k.lower() not in HOP_BY_HOP_HEADERS}
 
 # --- Route Principale de Génération (Sauvegarde en BD) ---
-@app.post("/api/chat/{model_name}")
+@app.post("/api/chat/{model_name:path}")
 async def generate_and_save(
     model_name: str, 
     request: GenerateRequest, 
     db: AsyncSession = Depends(get_session)
 ):
     """
-    1. Crée/Récupère Experimentation & Variante
-    2. Construit le prompt
-    3. Appelle le LLM (proxy)
-    4. Sauvegarde la Version avec la réponse
+    Intermédiaire : WebApp -> DB -> LLM-Chat
     """
     start_time = time.time()
     
     # 1. Gestion de la hiérarchie DB (Experimentation -> Variante)
-    
-    # Gestion Experimentation
     exp = None
     if request.experimentation_id:
         exp = await db.get(Experimentation, request.experimentation_id)
     
     if not exp:
-        # Création d'une nouvelle expérimentation si pas d'ID ou ID introuvable
         exp = Experimentation(nom_modele=model_name)
         db.add(exp)
         await db.commit()
         await db.refresh(exp)
 
-    # Gestion Variante
     variante = None
     if request.variante_id:
         variante = await db.get(Variante, request.variante_id)
         
     if not variante:
-        # Création d'une nouvelle variante liée à l'expérimentation
         variante = Variante(
             nom_modele=model_name, 
             experimentation_id=exp.id
@@ -259,14 +252,15 @@ async def generate_and_save(
     # 2. Construction du payload pour le LLM
     full_prompt = build_prompt_string(request)
     
-    # Payload attendu par le microservice LLM (structure présumée)
+    # Payload aligné sur ChatRequest de llm-chat
     llm_payload = {
         "message": full_prompt,
         "temperature": request.temperature,
-        "max_iter": 1 # Valeur par défaut ou à ajouter au DTO si nécessaire
+        "max_iter": request.max_iter 
     }
 
     # 3. Appel au microservice LLM
+    # On utilise httpx pour taper sur la route /chat/{model} du microservice
     target_url = f"{LLM_CHAT_URL}/chat/{model_name}"
     
     ai_response_content = ""
@@ -274,24 +268,26 @@ async def generate_and_save(
     
     async with httpx.AsyncClient() as client:
         try:
-            # On appelle le service LLM
-            # Note: Si tu veux du streaming vers le front ET sauvegarder en base, 
-            # c'est plus complexe. Ici on attend la réponse complète (non-streamée pour la sauvegarde).
+            # Appel POST synchrone (attente de la réponse complète)
             resp = await client.post(
                 target_url,
                 json=llm_payload,
                 timeout=120.0
             )
-            resp.raise_for_status()
-            data = resp.json()
-            ai_response_content = data.get("response", "")
             
+            # Gestion fine des erreurs HTTP
+            if resp.status_code != 200:
+                error_msg = f"Erreur LLM ({resp.status_code}): {resp.text}"
+                logger.error(error_msg)
+            else:
+                data = resp.json()
+                ai_response_content = data.get("response", "")
+                
         except Exception as e:
-            logger.error(f"Erreur LLM: {e}")
+            logger.error(f"Erreur connexion LLM: {e}")
             error_msg = str(e)
-            ai_response_content = "Erreur lors de la génération."
+            ai_response_content = "Erreur technique lors de la génération."
 
-    # Calcul du temps de réponse
     duration_ms = int((time.time() - start_time) * 1000)
 
     # 4. Sauvegarde de la Version (Résultat)
@@ -314,7 +310,6 @@ async def generate_and_save(
     await db.commit()
     await db.refresh(version)
 
-    # Retourne la réponse au frontend + les IDs créés
     return {
         "response": ai_response_content,
         "experimentation_id": exp.id,
@@ -327,9 +322,12 @@ async def generate_and_save(
 # Cette route ne touche pas à la BDD, elle sert de passe-plat
 from fastapi.responses import StreamingResponse
 
-@app.api_route("/api/llmchat/{path:path}", methods=["GET","POST","PUT","DELETE","OPTIONS"])
+@app.api_route("/api/llmchat/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
 async def generic_proxy(path: str, request: Request):
-
+    """
+    Proxy générique pour les autres routes (ex: getmodels)
+    Usage front: /api/llmchat/getmodels -> LLM_CHAT_URL/getmodels
+    """
     url = f"{LLM_CHAT_URL}/{path}"
     if request.url.query:
         url += f"?{request.url.query}"
@@ -337,20 +335,14 @@ async def generic_proxy(path: str, request: Request):
     proxy_headers = filter_headers(dict(request.headers))
 
     async with httpx.AsyncClient() as client:
-        if request.method in ("POST", "PUT", "PATCH"):
-            body = await request.body()
-            req = client.build_request(
-                request.method,
-                url,
-                headers=proxy_headers,
-                content=body,
-            )
-        else:
-            req = client.build_request(
-                request.method,
-                url,
-                headers=proxy_headers,
-            )
+        body = await request.body()
+        
+        req = client.build_request(
+            request.method,
+            url,
+            headers=proxy_headers,
+            content=body,
+        )
 
         r = await client.send(req, stream=True)
 
