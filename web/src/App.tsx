@@ -5,17 +5,27 @@ import type { Experimentation } from "./components/experimentationTypes";
 import { createExperimentation } from "./components/experimentationTypes";
 import { buildPrompt, createVariant, validateVariant, type VariantEditableField, type VariantStats } from "./components/variantTypes";
 
-const WEBAPP_BACK_URL = (typeof window !== "undefined" && (window as any).WEBAPP_BACK_URL) || "http://localhost:6000";
-const API_BASE = `${WEBAPP_BACK_URL}/api`;
-const PROXY_API_BASE = `${API_BASE}/llmchat`;
-const GETMODELS_PROXY_API_BASE = `${PROXY_API_BASE}/getmodels`;
-const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;
+interface AppProps {
+  backendUrl?: string;
+}
+
+// const WEBAPP_BACK_URL = (typeof window !== "undefined" && (window as any).WEBAPP_BACK_URL) || "http://localhost:6000";
+// const API_BASE = `${WEBAPP_BACK_URL}/api`;
+// const PROXY_API_BASE = `${API_BASE}/llmchat`;
+// const GETMODELS_PROXY_API_BASE = `${PROXY_API_BASE}/getmodels`;
+// const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;
+
 // const MODELS_ENDPOINT = `${LLM_CHAT_BASE_URL}/api/getmodels`;
 // const MODELS_ENDPOINT = `${PROXY_API_BASE}/getmodels`;
 
 type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
 
-export function App() {
+export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
+  const API_BASE = `${backendUrl}/api`;
+  const PROXY_API_BASE = `${API_BASE}/llmchat`;
+  const GETMODELS_PROXY_API_BASE = `${PROXY_API_BASE}/getmodels`;
+  const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;
+
   const [modelOptions, setModelOptions] = useState<string[]>([]);
   const [experiments, setExperiments] = useState<Experimentation[]>(() => [createExperimentation(1, "")]);
   const [experimentCounter, setExperimentCounter] = useState(1);
