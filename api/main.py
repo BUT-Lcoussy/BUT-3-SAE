@@ -185,6 +185,34 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class VersionRead(BaseModel):
+    id: int
+    nom: str
+    temperature: float
+    role: str
+    cible: str
+    tache: str
+    contrainte: str
+    format_sortie: str
+    texte_source: str
+    reponse: str
+    commentaire: Optional[str] = None
+    retour_positif: Optional[bool] = None
+    timestamp: datetime
+    response_time_ms: Optional[int] = None
+
+class VarianteRead(BaseModel):
+    id: int
+    nom_modele: str
+    versions: List[VersionRead] = []
+
+class ExperimentationRead(BaseModel):
+    id: int
+    titre: str
+    texte_source: str
+    nom_modele: str
+    variantes: List[VarianteRead] = []
+
 # --- DTOs ---
 # Ce modèle correspond aux champs envoyés par le frontend pour une génération
 class GenerateRequest(BaseModel):
@@ -375,7 +403,7 @@ async def generic_proxy(path: str, request: Request):
         )
 
 # --- Routes CRUD (Optionnelles pour l'affichage) ---
-@app.get("/api/experimentations")
+@app.get("/api/experimentations", response_model=List[ExperimentationRead])
 async def get_all_experimentations(db: AsyncSession = Depends(get_session)):
     query = (
         select(Experimentation)
@@ -387,7 +415,7 @@ async def get_all_experimentations(db: AsyncSession = Depends(get_session)):
     result = await db.execute(query)
     return result.scalars().all()
 
-@app.post("/api/experimentations")
+@app.post("/api/experimentations", response_model=ExperimentationRead)
 async def create_experimentation(exp_in: ExperimentationCreate, db: AsyncSession = Depends(get_session)):
     exp = Experimentation(
         titre=exp_in.titre,
@@ -397,11 +425,8 @@ async def create_experimentation(exp_in: ExperimentationCreate, db: AsyncSession
     db.add(exp)
     await db.commit()
     await db.refresh(exp)
-        
-    # Recharger pour le retour
-    query = select(Experimentation).where(Experimentation.id == exp.id).options(selectinload(Experimentation.variantes).selectinload(Variante.versions))
-    result = await db.execute(query)
-    return result.scalar_one()
+    
+    return exp
 
 @app.patch("/api/experimentations/{exp_id}")
 async def update_experimentation(exp_id: int, update_data: ExperimentationUpdate, db: AsyncSession = Depends(get_session)):
