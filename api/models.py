@@ -2,22 +2,32 @@ from typing import Optional, List
 from datetime import datetime
 from sqlmodel import Field, SQLModel, Relationship
 
-class Session(SQLModel, table=True):
+class Experimentation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    title: str
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    
-    # Relation : Une session a plusieurs messages
-    messages: List["Message"] = Relationship(back_populates="session")
+    nom_modele: str
+    variantes: List["Variante"] = Relationship(back_populates="experimentation")
 
-class Message(SQLModel, table=True):
+class Variante(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    role: str  # "user" ou "assistant"
-    content: str
+    nom_modele: str
+    experimentation_id: Optional[int] = Field(default=None, foreign_key="experimentation.id")
+    experimentation: Optional[Experimentation] = Relationship(back_populates="variantes")
+    versions: List["Version"] = Relationship(back_populates="variante")
+
+class Version(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    nom: str
+    temperature: float
+    role: str
+    cible: str
+    tache: str
+    contrainte: str
+    format_sortie: str
+    texte_source: str
+    retour_positif: Optional[bool] = Field(default=None)
+    commentaire: Optional[str] = Field(default=None)
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    llm_id: Optional[int] = None
+    reponse: str = ""
     response_time_ms: Optional[int] = None
-    
-    # Clé étrangère vers la session
-    session_id: Optional[int] = Field(default=None, foreign_key="session.id")
-    session: Optional[Session] = Relationship(back_populates="messages")
+    variante_id: Optional[int] = Field(default=None, foreign_key="variante.id")
+    variante: Optional[Variante] = Relationship(back_populates="versions")
