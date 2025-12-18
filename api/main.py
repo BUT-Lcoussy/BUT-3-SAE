@@ -150,7 +150,7 @@ import httpx
 import os
 import time
 import logging
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 from database import init_db, get_session
