@@ -39,12 +39,15 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
       try {
         const response = await fetch(GETMODELS_PROXY_API_BASE);
         if (response.ok) {
-           const payload = await response.json();
-           setModelOptions(payload?.available_models ?? []);
+          const payload = await response.json();
+          const models: string[] = payload?.available_models ?? [];
+          setModelOptions(models.length > 0 ? models : ["Il n'y a pas de model disponible"]);
+        } else {
+          setModelOptions(["Il n'y a pas de model disponible"]);
         }
       } catch (error) {
         console.error("Erreur modèles", error);
-        setModelOptions(["mistral:7b", "gemma:2b"]);
+        setModelOptions(["Il n'y a pas de model disponible"]);
       }
 
       // B. Expérimentations
