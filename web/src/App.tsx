@@ -246,10 +246,15 @@ export function App() {
 
       const payload = await response.json();
       const generatedText = (payload?.response as string) ?? "";
+      const paragraphs = generatedText
+        .split(/\n+/)
+        .map((p: string) => p.trim())
+        .filter(Boolean);
       const stats: VariantStats = {
         promptLength: prompt.length,
         responseLength: generatedText.length,
         wordCount: generatedText.trim() ? generatedText.trim().split(/\s+/).length : 0,
+        messageCompliance: paragraphs.every((p) => p.length <= 160),
       };
 
       updateExperiment(experimentId, (current) => ({

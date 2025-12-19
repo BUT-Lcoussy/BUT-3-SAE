@@ -12,6 +12,7 @@ export interface VariantStats {
   promptLength: number;
   responseLength: number;
   wordCount: number;
+  messageCompliance: boolean;
 }
 
 export interface Variant {
@@ -45,7 +46,7 @@ const DEFAULT_ROLE =
 const DEFAULT_TASK =
   "Rédige une anecdote captivante à partir des informations fournies, en soulignant ce qui peut surprendre le visiteur.";
 const DEFAULT_CONSTRAINTS =
-  "- Respecter strictement le texte source.\n- Ne jamais inventer des faits.\n- Courtes phrases pour rester dynamique.";
+  "- Respecter strictement le texte source.\n- Ne jamais inventer des faits.\n- Courtes phrases pour rester dynamique.\n- Réponds obligatoirement en français.";
 const DEFAULT_FORMAT =
   "Anecdote de 1 à 3 paragraphes. Un paragraphe correspond à un message de chat de 60 à 100 caractères maximum.";
 

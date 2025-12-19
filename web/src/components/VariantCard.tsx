@@ -290,6 +290,20 @@ export function VariantCard({
                 </p>
               </div>
             </div>
+            {variant.stats && (
+              <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+                <p className="text-xs uppercase text-slate-500 mb-1">Max 160 caractères par message</p>
+                <p
+                  className={`text-sm font-semibold ${
+                    variant.stats.messageCompliance ? "text-emerald-400" : "text-amber-300"
+                  }`}
+                >
+                  {variant.stats.messageCompliance
+                    ? "✅ Chaque paragraphe respecte la limite."
+                    : "⚠️ Un ou plusieurs paragraphes dépassent 160 caractères."}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
