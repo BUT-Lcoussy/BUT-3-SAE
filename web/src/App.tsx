@@ -3,7 +3,15 @@ import "./index.css";
 import { ExperimentationBlock } from "./components/ExperimentationBlock";
 import type { Experimentation } from "./components/experimentationTypes";
 import { createExperimentation } from "./components/experimentationTypes";
-import { buildPrompt, createVariant, validateVariant, type VariantEditableField, type VariantStats } from "./components/variantTypes";
+import {
+  buildPrompt,
+  createVariant,
+  validateVariant,
+  DEFAULT_CONSTRAINTS,
+  DEFAULT_FORMAT,
+  type VariantEditableField,
+  type VariantStats,
+} from "./components/variantTypes";
 
 interface AppProps {
   backendUrl?: string;
@@ -64,8 +72,8 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
                   role: lastVer?.role || "",
                   target: lastVer?.cible || "",
                   task: lastVer?.tache || "",
-                  constraint: lastVer?.contrainte || "",
-                  format: lastVer?.format_sortie || "",
+                  constraints: lastVer?.contrainte || DEFAULT_CONSTRAINTS,
+                  outputFormat: lastVer?.format_sortie || DEFAULT_FORMAT,
                   status: lastVer ? "success" : "idle",
                   generatedText: lastVer?.reponse || "",
                   userFeedback: lastVer?.retour_positif === true ? 'like' : lastVer?.retour_positif === false ? 'dislike' : null,
@@ -231,8 +239,8 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         role: variant.role,
         cible: variant.target,
         tache: variant.task,
-        contrainte: variant.constraint,
-        format_sortie: variant.format,
+        contrainte: variant.constraints,
+        format_sortie: variant.outputFormat,
         texte_source: experiment.texteSource,
         temperature: experiment.temperature,
         max_iter: experiment.maxIter,

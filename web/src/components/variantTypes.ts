@@ -12,6 +12,7 @@ export interface VariantStats {
   promptLength: number;
   responseLength: number;
   wordCount: number;
+  messageCompliance: boolean;
 }
 
 export interface Variant {
@@ -23,8 +24,8 @@ export interface Variant {
   role: string;
   target: string;
   task: string;
-  constraint: string;
-  format: string;
+  constraints: string;
+  outputFormat: string;
   status: VariantStatus;
   error?: string;
   generatedText?: string;
@@ -44,13 +45,13 @@ export type VariantEditableField =
   | "constraints"
   | "outputFormat";
 
-const DEFAULT_ROLE =
+export const DEFAULT_ROLE =
   "Tu es un avatar narrateur pour une application mobile de visite de musée. Ton ton est chaleureux et accessible.";
-const DEFAULT_TASK =
+export const DEFAULT_TASK =
   "Rédige une anecdote captivante à partir des informations fournies, en soulignant ce qui peut surprendre le visiteur.";
-const DEFAULT_CONSTRAINTS =
+export const DEFAULT_CONSTRAINTS =
   "- Respecter strictement le texte source.\n- Ne jamais inventer des faits.\n- Courtes phrases pour rester dynamique.";
-const DEFAULT_FORMAT =
+export const DEFAULT_FORMAT =
   "Anecdote de 1 à 3 paragraphes. Un paragraphe correspond à un message de chat de 60 à 100 caractères maximum.";
 
 const generateId = () => Math.random().toString(36).slice(2, 10);
@@ -62,8 +63,8 @@ export const createVariant = (position: number, overrides: Partial<Variant> = {}
   role: overrides.role ?? DEFAULT_ROLE,
   target: overrides.target ?? "",
   task: overrides.task ?? DEFAULT_TASK,
-  constraint: overrides.constraint ?? DEFAULT_CONSTRAINTS,
-  format: overrides.format ?? DEFAULT_FORMAT,
+  constraints: overrides.constraints ?? DEFAULT_CONSTRAINTS,
+  outputFormat: overrides.outputFormat ?? DEFAULT_FORMAT,
   status: overrides.status ?? "idle",
   error: overrides.error,
   generatedText: overrides.generatedText ?? "",
@@ -83,10 +84,10 @@ export const buildPrompt = (variant: Variant, texteSource: string) => {
     `Tâche : ${variant.task.trim()}`,
     "",
     "Contraintes :",
-    variant.constraint.trim(),
+    variant.constraints.trim(),
     "",
     "Format de sortie :",
-    variant.format.trim(),
+    variant.outputFormat.trim(),
     "",
     "Texte source :",
     texteSource.trim(),
@@ -110,7 +111,7 @@ export const validateVariant = (variant: Variant, texteSource: string) => {
     errors.push("Le champ Tâche est obligatoire.");
   }
 
-  if (!variant.format.trim()) {
+  if (!variant.outputFormat.trim()) {
     errors.push("Le Format de sortie est obligatoire.");
   }
 
