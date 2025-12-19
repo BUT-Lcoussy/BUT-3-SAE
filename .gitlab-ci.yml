@@ -154,9 +154,6 @@ deploy:
     - cat k8s/dep-webapp.yml | envsubst | $KUBECTL apply -f -
     - cat k8s/svc-webapp.yml | envsubst | $KUBECTL apply -f -     
     - cat k8s/ing-webapp.yml | envsubst | $KUBECTL apply -f -
-    
-    - $KUBECTL apply -f k8s/tools
-
   rules:
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "rework/add-ops"'
