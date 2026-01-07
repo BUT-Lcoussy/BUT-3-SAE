@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+requests
+httpx
+sqlmodel
+aiomysql
+cryptography
+python-dotenv

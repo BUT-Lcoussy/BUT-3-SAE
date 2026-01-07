@@ -12,10 +12,13 @@ export interface VariantStats {
   promptLength: number;
   responseLength: number;
   wordCount: number;
+  messageCompliance: boolean;
 }
 
 export interface Variant {
   id: string;
+  dbId?: number;
+  versionId?: number;
   name: string;
   modelTitle: string;
   role: string;
@@ -25,10 +28,12 @@ export interface Variant {
   outputFormat: string;
   status: VariantStatus;
   error?: string;
-  generatedText: string;
+  generatedText?: string;
   collapsed: boolean;
   validationErrors: string[];
   stats?: VariantStats;
+  userFeedback?: 'like' | 'dislike' | null; 
+  userComment?: string;
 }
 
 export type VariantEditableField =
@@ -40,13 +45,13 @@ export type VariantEditableField =
   | "constraints"
   | "outputFormat";
 
-const DEFAULT_ROLE =
+export const DEFAULT_ROLE =
   "Tu es un avatar narrateur pour une application mobile de visite de musée. Ton ton est chaleureux et accessible.";
-const DEFAULT_TASK =
+export const DEFAULT_TASK =
   "Rédige une anecdote captivante à partir des informations fournies, en soulignant ce qui peut surprendre le visiteur.";
-const DEFAULT_CONSTRAINTS =
+export const DEFAULT_CONSTRAINTS =
   "- Respecter strictement le texte source.\n- Ne jamais inventer des faits.\n- Courtes phrases pour rester dynamique.";
-const DEFAULT_FORMAT =
+export const DEFAULT_FORMAT =
   "Anecdote de 1 à 3 paragraphes. Un paragraphe correspond à un message de chat de 60 à 100 caractères maximum.";
 
 const generateId = () => Math.random().toString(36).slice(2, 10);
@@ -66,6 +71,8 @@ export const createVariant = (position: number, overrides: Partial<Variant> = {}
   collapsed: overrides.collapsed ?? false,
   validationErrors: overrides.validationErrors ?? [],
   stats: overrides.stats,
+  userFeedback: overrides.userFeedback ?? null,
+  userComment: overrides.userComment ?? "",
 });
 
 export const buildPrompt = (variant: Variant, texteSource: string) => {

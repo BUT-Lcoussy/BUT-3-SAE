@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${APP_DB_NAME}-dep
+  namespace: ns-sae-n1
+spec:
+  selector:
+    matchLabels:
+      app: but3-sae-n1-${APP_DB_NAME}
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: but3-sae-n1-${APP_DB_NAME}
+    spec:
+      containers:
+        - name: ${APP_DB_NAME}-sae
+          image: ${DOCKER_IMAGE_TAG_HARBOR}
+          env:
+            - name: MARIADB_ROOT_PASSWORD
+              value: "${DB_PASSWORD}" 
+            - name: MARIADB_DATABASE
+              value: "${DB_DATABASE}"
+            - name: MARIADB_USER
+              value: "${DB_USER}"
+            - name: MARIADB_PASSWORD
+              value: "${DB_PASSWORD}"
+          ports:
+            - containerPort: 3306
+              name: mysql
+          volumeMounts:
+            - name: but3-sae-n1-${APP_DB_NAME}-storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: but3-sae-n1-${APP_DB_NAME}-storage
+          persistentVolumeClaim:
+            claimName: ${APP_DB_NAME}-pvc
