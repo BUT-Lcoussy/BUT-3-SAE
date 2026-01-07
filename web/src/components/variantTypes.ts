@@ -15,6 +15,23 @@ export interface VariantStats {
   messageCompliance: boolean;
 }
 
+export interface VariantAnnotation {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+  sentiment: "like" | "dislike";
+  comment: string;
+}
+
+export interface VariantScores {
+  role: number | null;
+  target: number | null;
+  task: number | null;
+  constraints: number | null;
+  outputFormat: number | null;
+}
+
 export interface Variant {
   id: string;
   dbId?: number;
@@ -32,8 +49,11 @@ export interface Variant {
   collapsed: boolean;
   validationErrors: string[];
   stats?: VariantStats;
-  userFeedback?: 'like' | 'dislike' | null; 
+  userFeedback?: "like" | "dislike" | null;
   userComment?: string;
+  annotations: VariantAnnotation[];
+  scores: VariantScores;
+  locked: boolean;
 }
 
 export type VariantEditableField =
@@ -58,6 +78,8 @@ const generateId = () => Math.random().toString(36).slice(2, 10);
 
 export const createVariant = (position: number, overrides: Partial<Variant> = {}): Variant => ({
   id: overrides.id ?? generateId(),
+  dbId: overrides.dbId,
+  versionId: overrides.versionId,
   name: overrides.name ?? `Variante ${position}`,
   modelTitle: overrides.modelTitle ?? `Variante ${position}`,
   role: overrides.role ?? DEFAULT_ROLE,
@@ -73,6 +95,15 @@ export const createVariant = (position: number, overrides: Partial<Variant> = {}
   stats: overrides.stats,
   userFeedback: overrides.userFeedback ?? null,
   userComment: overrides.userComment ?? "",
+  annotations: overrides.annotations ?? [],
+  scores: overrides.scores ?? {
+    role: null,
+    target: null,
+    task: null,
+    constraints: null,
+    outputFormat: null,
+  },
+  locked: overrides.locked ?? false,
 });
 
 export const buildPrompt = (variant: Variant, texteSource: string) => {

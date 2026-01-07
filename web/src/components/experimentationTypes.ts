@@ -7,6 +7,7 @@ export interface Experimentation {
   dbId?: number;
   name: string;
   texteSource: string;
+  sourceLocked: boolean;
   variants: Variant[];
   variantCounter: number;
   selectedModel: string;
@@ -19,6 +20,7 @@ export const createExperimentation = (index: number, defaultModel: string): Expe
   id: generateId(),
   name: `Expérimentation ${index}`,
   texteSource: "",
+  sourceLocked: false,
   variants: [createVariant(1)],
   variantCounter: 1,
   selectedModel: defaultModel,

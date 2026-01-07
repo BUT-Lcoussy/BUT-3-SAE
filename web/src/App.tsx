@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import "./index.css";
 import { ExperimentationBlock } from "./components/ExperimentationBlock";
 import type { Experimentation } from "./components/experimentationTypes";
-import { createExperimentation } from "./components/experimentationTypes";
 import {
   buildPrompt,
   createVariant,
@@ -11,6 +10,8 @@ import {
   DEFAULT_FORMAT,
   type VariantEditableField,
   type VariantStats,
+  type VariantAnnotation,
+  type VariantScores,
 } from "./components/variantTypes";
 
 interface AppProps {
@@ -27,15 +28,13 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;
 
   const [modelOptions, setModelOptions] = useState<string[]>([]);
-  const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null);
   const [experiments, setExperiments] = useState<Experimentation[]>([]);
+  const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null);
   const [copiedInfo, setCopiedInfo] = useState<CopyInfo>(null);
   const [copyTimeoutId, setCopyTimeoutId] = useState<number | null>(null);
 
-  // --- 1. Chargement Initial ---
   useEffect(() => {
     const initData = async () => {
-      // A. Modèles
       try {
         const response = await fetch(GETMODELS_PROXY_API_BASE);
         if (response.ok) {
@@ -50,23 +49,15 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         setModelOptions(["Il n'y a pas de model disponible"]);
       }
 
-      // B. Expérimentations
       try {
         const resExps = await fetch(`${API_BASE}/experimentations`);
         if (resExps.ok) {
           const dbExps = await resExps.json();
           if (Array.isArray(dbExps) && dbExps.length > 0) {            
-            const mappedExps = dbExps.map((d: any) => ({
-              id: d.id.toString(), 
-              dbId: d.id,
-              name: d.titre,
-              texteSource: d.texte_source || "",
-              selectedModel: d.nom_modele,
-              // Grâce au backend corrigé, d.variantes existe maintenant
-              variants: (d.variantes || []).map((v: any) => {
+            const mappedExps = dbExps.map((d: any) => {
+              const variantList = (d.variantes || []).map((v: any) => {
                 const versions = v.versions || [];
                 const lastVer = versions.length > 0 ? versions[versions.length - 1] : null;
-
                 return {
                   id: v.id.toString(),
                   dbId: v.id,
@@ -79,17 +70,35 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
                   outputFormat: lastVer?.format_sortie || DEFAULT_FORMAT,
                   status: lastVer ? "success" : "idle",
                   generatedText: lastVer?.reponse || "",
-                  userFeedback: lastVer?.retour_positif === true ? 'like' : lastVer?.retour_positif === false ? 'dislike' : null,
+                  userFeedback: lastVer?.retour_positif === true ? "like" : lastVer?.retour_positif === false ? "dislike" : null,
                   userComment: lastVer?.commentaire || "",
                   collapsed: false,
-                  validationErrors: []
+                  validationErrors: [],
+                  annotations: [], 
+                  scores: {
+                    role: null,
+                    target: null,
+                    task: null,
+                    constraints: null,
+                    outputFormat: null,
+                  },
+                  locked: Boolean(lastVer),
                 };
-              }),
-              variantCounter: (d.variantes || []).length,
-              collapsed: false,
-              temperature: 0.7,
-              maxIter: 1
-            }));
+              });
+              return {
+                id: d.id.toString(),
+                dbId: d.id,
+                name: d.titre,
+                texteSource: d.texte_source || "",
+                selectedModel: d.nom_modele,
+                variants: variantList,
+                variantCounter: variantList.length,
+                collapsed: false,
+                temperature: 0.7,
+                maxIter: 1,
+                sourceLocked: variantList.some((variant: any) => variant.locked),
+              };
+            });
             setExperiments(mappedExps);
           } else {
              setExperiments([]);
@@ -108,12 +117,11 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     setExperiments((prev) => prev.map((experiment) => (experiment.id === experimentId ? updater(experiment) : experiment)));
   };
 
-  // --- ACTIONS ---
-
   const handleAddExperiment = async () => {
     try {
         const res = await fetch(`${API_BASE}/experimentations`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ 
                 titre: `Expérimentation ${experiments.length + 1}`,
                 nom_modele: modelOptions[0] || "mistral:7b",
@@ -123,7 +131,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         if(!res.ok) throw new Error("Erreur création");
         const newExpDb = await res.json();
         
-        // Lazy Save: On crée une variante locale, le backend ne le fait plus
         const localVariant = createVariant(1);
 
         const newLocalExp: Experimentation = {
@@ -131,6 +138,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
             dbId: newExpDb.id,
             name: newExpDb.titre,
             texteSource: "",
+            sourceLocked: false,
             selectedModel: newExpDb.nom_modele,
             variants: [localVariant],
             variantCounter: 1,
@@ -146,15 +154,12 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   const handleRemoveExperiment = async (experimentId: string) => {
     const exp = experiments.find(e => e.id === experimentId);
     if (exp?.dbId) {
-       await fetch(`${API_BASE}/experimentations/${exp.dbId}`, { method: "DELETE" });
+       await fetch(`${API_BASE}/experimentations/${exp.dbId}`, { method: "DELETE" }).catch(console.error);
     }
     setExperiments((prev) => prev.filter((experiment) => experiment.id !== experimentId));
   };
 
-  // --- VARIANTE : LAZY SAVE ---
-
   const handleAddVariant = async (experimentId: string) => {
-    // Local uniquement
     updateExperimentLocal(experimentId, (experiment) => {
         const nextIndex = experiment.variantCounter + 1;
         const newVariant = createVariant(nextIndex);
@@ -167,31 +172,43 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   };
 
   const handleDuplicateVariant = (experimentId: string, variantId: string) => {
-    // Local uniquement
     const experiment = experiments.find((item) => item.id === experimentId);
     if (!experiment) return;
     const sourceVariant = experiment.variants.find((variant) => variant.id === variantId);
     if (!sourceVariant) return;
     
-    // Copie sans IDs DB
-    const { id: _unused, dbId: _unusedDb, versionId: _unusedVer, ...rest } = sourceVariant;
-
     updateExperimentLocal(experimentId, (current) => {
-        const nextIndex = current.variantCounter + 1;
-        return {
-          ...current,
-          variantCounter: nextIndex,
-          variants: [
-            ...current.variants,
-            createVariant(nextIndex, {
-              ...rest,
-              name: `${sourceVariant.name} (copie)`,
-              // On reset le feedback et commentaire sur la copie
-              userFeedback: null,
-              userComment: "",
-            }),
-          ],
-        };
+      const nextIndex = current.variantCounter + 1;
+      return {
+        ...current,
+        variantCounter: nextIndex,
+        variants: [
+          ...current.variants,
+          createVariant(nextIndex, {
+            role: sourceVariant.role,
+            target: sourceVariant.target,
+            task: sourceVariant.task,
+            constraints: sourceVariant.constraints,
+            outputFormat: sourceVariant.outputFormat,
+            name: `${sourceVariant.name} (copie)`,
+            status: "idle",
+            generatedText: "",
+            error: undefined,
+            stats: undefined,
+            userFeedback: null,
+            userComment: "",
+            annotations: [],
+            scores: {
+              role: null,
+              target: null,
+              task: null,
+              constraints: null,
+              outputFormat: null,
+            },
+            locked: false,
+          }),
+        ],
+      };
     });
   };
 
@@ -199,9 +216,8 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     const exp = experiments.find(e => e.id === experimentId);
     const variant = exp?.variants.find(v => v.id === variantId);
     
-    // Si elle existe en DB (a un dbId), on supprime via API. Sinon juste local.
     if (variant?.dbId) {
-        await fetch(`${API_BASE}/variantes/${variant.dbId}`, { method: "DELETE" });
+        await fetch(`${API_BASE}/variantes/${variant.dbId}`, { method: "DELETE" }).catch(console.error);
     }
 
     updateExperimentLocal(experimentId, (experiment) => {
@@ -210,7 +226,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     });
   };
 
-  // --- GÉNÉRATION (Sauvegarde réelle de la Variante et Version) ---
   const handleGenerateVariant = async (experimentId: string, variantId: string) => {
     const experiment = experiments.find((exp) => exp.id === experimentId);
     if (!experiment) return;
@@ -248,7 +263,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         temperature: experiment.temperature,
         max_iter: experiment.maxIter,
         experimentation_id: experiment.dbId ?? null,
-        // Si dbId est null, le backend créera la variante
         variante_id: variant.dbId ?? null,
         version_name: variant.name || "Draft"
       };
@@ -265,14 +279,18 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
       
       const generatedText = (data?.response as string) ?? "";
       const prompt = buildPrompt(variant, experiment.texteSource); 
+      
+      const paragraphs = generatedText.split(/\n+/).map((p: string) => p.trim()).filter(Boolean);
       const stats: VariantStats = {
         promptLength: prompt.length,
         responseLength: generatedText.length,
         wordCount: generatedText.trim() ? generatedText.trim().split(/\s+/).length : 0,
+        messageCompliance: paragraphs.every((p) => p.length <= 160),
       };
 
       updateExperimentLocal(experimentId, (current) => ({
         ...current,
+        sourceLocked: true,
         dbId: current.dbId ?? data.experimentation_id,
         variants: current.variants.map((item) =>
           item.id === variantId
@@ -281,7 +299,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
                 status: "success",
                 generatedText,
                 stats,
-                // On met à jour avec les IDs reçus du backend
+                locked: true,
                 dbId: data.variante_id,
                 versionId: data.version_id,
                 userFeedback: null,
@@ -308,7 +326,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     }
   };
 
-  // --- FEEDBACK ---
   const handleRateVariant = async (experimentId: string, variantId: string, isLike: boolean | null) => {
     let versionIdToUpdate: number | undefined;
 
@@ -326,10 +343,10 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     });
 
     if (versionIdToUpdate) {
-        fetch(`${API_BASE}/versions/${versionIdToUpdate}`, {
-            method: "PATCH", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ retour_positif: isLike }),
-        }).catch(console.error);
+      fetch(`${API_BASE}/versions/${versionIdToUpdate}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ retour_positif: isLike }),
+      }).catch(console.error);
     }
   };
 
@@ -337,7 +354,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     const exp = experiments.find(e => e.id === experimentId);
     const variant = exp?.variants.find(v => v.id === variantId);
 
-    // CONTRAINTE : Verif Like/Dislike
     if (variant && variant.userFeedback === null && comment.trim() !== "") {
         alert("Vous devez donner un avis (Like ou Dislike) avant de commenter.");
         return; 
@@ -355,14 +371,36 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     });
 
     if (versionIdToUpdate) {
-        fetch(`${API_BASE}/versions/${versionIdToUpdate}`, {
-            method: "PATCH", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ commentaire: comment }),
-        }).catch(console.error);
+      fetch(`${API_BASE}/versions/${versionIdToUpdate}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commentaire: comment }),
+      }).catch(console.error);
     }
   };
 
-  // --- UTILS ---
+  const handleAddAnnotation = (experimentId: string, variantId: string, annotation: VariantAnnotation) => {
+    updateExperimentLocal(experimentId, (experiment) => ({
+      ...experiment,
+      variants: experiment.variants.map((variant) =>
+        variant.id === variantId ? { ...variant, annotations: [...(variant.annotations ?? []), annotation] } : variant,
+      ),
+    }));
+  };
+
+  const handleScoreVariant = (
+    experimentId: string,
+    variantId: string,
+    field: keyof VariantScores,
+    value: number | null,
+  ) => {
+    updateExperimentLocal(experimentId, (experiment) => ({
+      ...experiment,
+      variants: experiment.variants.map((variant) =>
+        variant.id === variantId ? { ...variant, scores: { ...variant.scores, [field]: value } } : variant,
+      ),
+    }));
+  };
+
   const handleRenameExperiment = (id: string, newName: string) => {
     updateExperimentLocal(id, (exp) => {
        if(exp.dbId) {
@@ -374,8 +412,12 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
        return { ...exp, name: newName };
     });
   };
+
   const handleExperimentTextChange = (experimentId: string, value: string) => {
     updateExperimentLocal(experimentId, (experiment) => {
+       if (experiment.sourceLocked) {
+         return experiment;
+       }
        if(experiment.dbId) {
          fetch(`${API_BASE}/experimentations/${experiment.dbId}`, {
              method: "PATCH", headers: { "Content-Type": "application/json" },
@@ -385,6 +427,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
        return { ...experiment, texteSource: value };
     });
   };
+
   const handleSelectModel = (id: string, model: string) => {
       updateExperimentLocal(id, (exp) => {
         if(exp.dbId) {
@@ -396,10 +439,15 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
         return { ...exp, selectedModel: model };
     });
   };
+
+  const LOCKED_FIELDS: VariantEditableField[] = ["role", "target", "task", "constraints", "outputFormat"];
+
   const handleVariantFieldChange = (experimentId: string, variantId: string, field: VariantEditableField, value: string) => {
     updateExperimentLocal(experimentId, (experiment) => {
       const updatedVariants = experiment.variants.map((variant) => {
         if (variant.id !== variantId) return variant;
+        if (variant.locked && LOCKED_FIELDS.includes(field)) return variant;
+        
         const updated = { ...variant, [field]: value } as typeof variant;
         if (variant.validationErrors.length > 0) {
           return { ...updated, validationErrors: validateVariant(updated, experiment.texteSource) };
@@ -409,15 +457,19 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
       return { ...experiment, variants: updatedVariants };
     });
   };
+
   const handleToggleExperiment = (experimentId: string) => {
     updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, collapsed: !experiment.collapsed }));
   };
+
   const handleTemperatureChange = (experimentId: string, value: number) => {
     updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, temperature: value }));
   };
+
   const handleMaxIterChange = (experimentId: string, value: number) => {
     updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, maxIter: value }));
   };
+
   const handleToggleVariant = (experimentId: string, variantId: string) => {
     updateExperimentLocal(experimentId, (experiment) => ({
       ...experiment,
@@ -426,6 +478,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
       ),
     }));
   };
+
   const handleCopy = async (text: string, info: { variantId: string; type: "prompt" | "result" }) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -479,6 +532,8 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
               onCopy={handleCopy}
               onRateVariant={handleRateVariant}
               onCommentVariant={handleCommentVariant}
+              onAddAnnotation={handleAddAnnotation}
+              onScoreVariant={handleScoreVariant}
             />
           ))}
           {experiments.length === 0 && (
