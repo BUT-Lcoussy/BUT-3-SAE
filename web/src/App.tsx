@@ -22,7 +22,6 @@ type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
 
 export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   const API_BASE = `${backendUrl}/api`;
-  // const API_BASE = `https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr/api`;
   const PROXY_API_BASE = `${API_BASE}/llmchat`;
   const GETMODELS_PROXY_API_BASE = `${PROXY_API_BASE}/getmodels`;
   const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;

@@ -3,6 +3,12 @@ import index from "./index.html";
 
 const server = serve({
   routes: {
+    "/config.json": () => {
+      return Response.json({
+        WEBAPP_BACK_URL: process.env.WEBAPP_BACK_URL || "http://localhost:6000",
+      });
+    },
+
     // Serve index.html for all unmatched routes.
     "/*": index,
 

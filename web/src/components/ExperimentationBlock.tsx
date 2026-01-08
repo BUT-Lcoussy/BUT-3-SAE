@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type T
 import { SourceTextSection } from "./SourceTextSection";
 import { VariantsToolbar } from "./VariantsToolbar";
 import { VariantCard } from "./VariantCard";
-import { buildPrompt, type VariantEditableField } from "./variantTypes";
+import { buildPrompt, type VariantEditableField, type VariantAnnotation, type VariantScores } from "./variantTypes";
 import type { Experimentation } from "./experimentationTypes";
 
 type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
@@ -31,6 +31,8 @@ interface ExperimentationBlockProps {
   onRemoveVariant: (experimentId: string, variantId: string) => void;
   onToggleVariant: (experimentId: string, variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
+  onAddAnnotation: (experimentId: string, variantId: string, annotation: VariantAnnotation) => void;
+  onScoreVariant: (experimentId: string, variantId: string, field: keyof VariantScores, value: number | null) => void;
 }
 
 const shouldIgnoreDrag = (target: EventTarget | null) => {
@@ -59,6 +61,8 @@ export function ExperimentationBlock({
   onRemoveVariant,
   onToggleVariant,
   onCopy,
+  onAddAnnotation,
+  onScoreVariant,
 }: ExperimentationBlockProps) {
   const variantRowRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -306,6 +310,8 @@ export function ExperimentationBlock({
                         onRemove={(variantId) => onRemoveVariant(experiment.id, variantId)}
                         onToggleCollapse={(variantId) => onToggleVariant(experiment.id, variantId)}
                         onCopy={onCopy}
+                        onAddAnnotation={(variantId, annotation) => onAddAnnotation(experiment.id, variantId, annotation)}
+                        onScoreChange={(variantId, field, value) => onScoreVariant(experiment.id, variantId, field, value)}
                       />
                     </div>
                   ))}
