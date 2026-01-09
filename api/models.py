@@ -30,6 +30,8 @@ class Version(SQLModel, table=True):
     reponse: str = Field(default="", sa_type=Text)
     commentaire: Optional[str] = Field(default=None, sa_type=Text)
     retour_positif: Optional[bool] = Field(default=None)
+    annotations: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
+    scores: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     response_time_ms: Optional[int] = None
     variante_id: Optional[int] = Field(default=None, foreign_key="variante.id")
