@@ -1,7 +1,7 @@
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from sqlmodel import Field, SQLModel, Relationship
-from sqlalchemy import Text 
+from sqlalchemy import Text, Column, JSON
 
 class Experimentation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -15,9 +15,9 @@ class Variante(SQLModel, table=True):
     nom_modele: str
     experimentation_id: Optional[int] = Field(default=None, foreign_key="experimentation.id")
     experimentation: Optional[Experimentation] = Relationship(back_populates="variantes")
-    versions: List["Version"] = Relationship(back_populates="variante")
+    iterations: List["Iteration"] = Relationship(back_populates="variante")
 
-class Version(SQLModel, table=True):
+class Iteration(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nom: str
     temperature: float
@@ -30,9 +30,12 @@ class Version(SQLModel, table=True):
     reponse: str = Field(default="", sa_type=Text)
     commentaire: Optional[str] = Field(default=None, sa_type=Text)
     retour_positif: Optional[bool] = Field(default=None)
+    
     annotations: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
     scores: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
+    
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     response_time_ms: Optional[int] = None
+    
     variante_id: Optional[int] = Field(default=None, foreign_key="variante.id")
-    variante: Optional[Variante] = Relationship(back_populates="versions")
+    variante: Optional[Variante] = Relationship(back_populates="iterations")
