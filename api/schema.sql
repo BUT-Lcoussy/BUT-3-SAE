@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS variante (
         FOREIGN KEY(experimentation_id) 
         REFERENCES experimentation(id)
         ON DELETE CASCADE
-);
+) WITH SYSTEM VERSIONING;
 
 CREATE TABLE IF NOT EXISTS iteration (
     id INT AUTO_INCREMENT PRIMARY KEY,
