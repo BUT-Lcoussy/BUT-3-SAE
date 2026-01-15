@@ -6,3 +6,4 @@ sqlmodel
 aiomysql
 cryptography
 python-dotenv
+asyncpg
