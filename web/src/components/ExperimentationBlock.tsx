@@ -17,7 +17,6 @@ interface ExperimentationBlockProps {
   onRemoveExperiment: (experimentId: string) => void;
   onToggleExperiment: (experimentId: string) => void;
   onChangeTemperature: (experimentId: string, value: number) => void;
-  onChangeMaxIter: (experimentId: string, value: number) => void;
   onTextChange: (experimentId: string, texteSource: string) => void;
   onAddVariant: (experimentId: string) => void;
   onVariantFieldChange: (
@@ -52,7 +51,6 @@ export function ExperimentationBlock({
   onRemoveExperiment,
   onToggleExperiment,
   onChangeTemperature,
-  onChangeMaxIter,
   onTextChange,
   onAddVariant,
   onVariantFieldChange,
@@ -234,26 +232,6 @@ export function ExperimentationBlock({
                   />
                 </div>
                 <p className="text-xs text-slate-500">Ajuste la créativité de la génération.</p>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm text-slate-400">Nombre d'Itérations</label>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={experiment.maxIter}
-                      onChange={(event) => onChangeMaxIter(experiment.id, Number(event.target.value))}
-                      className="rounded-xl border border-slate-700 bg-slate-950/60 px-4 py-2 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    >
-                      {[1, 2, 3, 4, 5].map((iter) => (
-                        <option key={iter} value={iter}>
-                          {iter}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="text-xs text-slate-400">itérations</span>
-                  </div>
-                </div>
-                <p className="text-xs text-slate-500">Nombre d&rsquo;itérations autorisées pour le modèle.</p>
               </div>
             </div>
           </div>

@@ -21,7 +21,8 @@ interface AppProps {
 type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
 
 export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
-  const API_BASE = `${backendUrl}/api`;
+  // const API_BASE = `${backendUrl}/api`;
+  const API_BASE = `https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr/api`;
   const PROXY_API_BASE = `${API_BASE}/llmchat`;
   const GETMODELS_PROXY_API_BASE = `${PROXY_API_BASE}/getmodels`;
   const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;
@@ -465,9 +466,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
     updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, temperature: value }));
   };
 
-  const handleMaxIterChange = (experimentId: string, value: number) => {
-    updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, maxIter: value }));
-  };
 
   const handleToggleVariant = (experimentId: string, variantId: string) => {
     updateExperimentLocal(experimentId, (experiment) => ({
@@ -521,7 +519,6 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
               onToggleExperiment={handleToggleExperiment}
               onTextChange={handleExperimentTextChange}
               onChangeTemperature={handleTemperatureChange}
-              onChangeMaxIter={handleMaxIterChange}
               onAddVariant={handleAddVariant}
               onVariantFieldChange={handleVariantFieldChange}
               onGenerateVariant={handleGenerateVariant}
