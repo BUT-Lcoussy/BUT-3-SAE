@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${APP_DB_NAME}-svc
+  namespace: ns-sae-n1
+spec:
+  ports:
+    - port: 3306
+  selector:
+    app: but3-sae-n1-${APP_DB_NAME}
+  clusterIP: None
