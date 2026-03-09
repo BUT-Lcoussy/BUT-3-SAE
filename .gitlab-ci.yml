@@ -1,9 +1,6 @@
 stages: 
-  # - build_docker
   # - sonar
   - build_buildah_k8s
-  # - lint_and_test_docker
-  # - lint_and_test_buildah
   - deploy
   
   
@@ -74,40 +71,6 @@ build_buildah_k8s_front:
   #     - web/**/*
 
 
-# # WITH BUILDAH (should work on both k8s and docker runner)
-# build_buildah_k8s:
-#   stage: build_buildah_k8s
-#   image: quay.io/containers/buildah:latest
-#   variables:  
-#       STORAGE_DRIVER: "vfs"
-#       BUILDAH_FORMAT: "docker"
-#       BUILDAH_ISOLATION: "chroot"
-#   script:
-#     # FRONT
-#     - echo "🛠️  Build de l'image $FULL_IMAGE_FRONT"
-#     - buildah bud -t "$DOCKER_IMAGE_TAG_FRONT" -f Dockerfile
-#     - echo "📤 Push de l'image"
-#     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
-#     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_FRONT
-#     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_FRONT $FULL_IMAGE_LATEST_FRONT
-#     # Back
-#     - echo "🛠️  Build de l'image $FULL_IMAGE_BACK"
-#     - buildah bud -t "$DOCKER_IMAGE_TAG_BACK" -f Dockerfile
-#     - echo "📤 Push de l'image"
-#     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
-#     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_BACK
-#     - buildah push --format docker --tls-verify=false $DOCKER_IMAGE_TAG_BACK $FULL_IMAGE_LATEST_BACK
-#   tags:
-#     # - docker
-#     - k8s
-#   rules:
-#     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "main"'
-#     - if: '$CI_PROJECT_NAMESPACE == "labs-iut-info/etudiants/but3dia/go-avec-panache" && $CI_COMMIT_BRANCH == "rework/add-ops"'
-#   # only:
-#   #   - integrate-k8s
-#   #   - main
-
-
 deploy:
   stage: deploy
   extends: [.kube-context]
@@ -160,87 +123,6 @@ deploy:
   # only:
   #   - integrate-k8s
   #   - main
-
-
-# # WITH BUILDAH (should work on all runners)
-# lint_buildah:
-#   stage: lint_and_test_buildah
-#   image: quay.io/containers/buildah:latest
-#   variables:  
-#       STORAGE_DRIVER: "vfs"
-#       BUILDAH_FORMAT: "docker"
-#       BUILDAH_ISOLATION: "chroot"
-#   tags : 
-#     - docker
-#   script:
-#     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
-#     - buildah pull --tls-verify=false $FULL_IMAGE
-#     - CONTAINER=$(buildah from $FULL_IMAGE)
-#     - buildah run $CONTAINER npm install
-#     - buildah run $CONTAINER npm run lint
-#  except:
-#    - main
-
-
-
-# build_docker: 
-#   stage: build_docker
-#   tags :
-#     - docker
-#   script: 
-#     - docker info
-#     - docker login -u $CI_REGISTRY_USER -p $CI_TOKEN $CI_REGISTRY 
-#     - docker build -t $CI_REGISTRY/$CI_PROJECT/$DOCKER_IMAGE_TAG .
-#     - docker push $CI_REGISTRY/$CI_PROJECT/$DOCKER_IMAGE_TAG
-#   only:
-#     - main
-
-# # WITH DOCKER (works only if the image has been built on the same runner)
-# lint_docker:
-#   stage: lint_and_test_docker
-#   image: $CI_REGISTRY/$CI_PROJECT/$DOCKER_IMAGE_TAG
-#   tags : 
-#     - docker
-#   script:
-#     - npm install
-#     - npm run lint
-#   except:
-#    - main
-
-
-# # WITH BUILDAH
-# test_buildah:
-#   stage: lint_and_test_buildah
-#   image: quay.io/containers/buildah:latest
-#   variables:  
-#       STORAGE_DRIVER: "vfs"
-#       BUILDAH_FORMAT: "docker"
-#       BUILDAH_ISOLATION: "chroot"
-#   tags : 
-#     - docker
-#   script:
-#     - buildah login $CI_REGISTRY --username $CI_REGISTRY_USER --password $CI_TOKEN
-#     - buildah pull --tls-verify=false $FULL_IMAGE
-#     - CONTAINER=$(buildah from $FULL_IMAGE)
-#     - buildah run $CONTAINER npm install
-#     - buildah run $CONTAINER npm run test
-
-
-#  except:
-#    - main
-
-
-# WITH DOCKER (works only if the image has been built on the same runner)
-# test_docker:
-#   stage: lint_and_test_docker
-#   image: $CI_REGISTRY/$CI_PROJECT/$DOCKER_IMAGE_TAG
-#   tags : 
-#     - docker
-#   script:
-#     - npm install
-#     - npm run test
-# #  except:
-# #    - main
 
 
 # sonar:

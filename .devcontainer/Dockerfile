@@ -4,28 +4,59 @@
 ARG VARIANT="trixie"
 FROM mcr.microsoft.com/devcontainers/base:${VARIANT}
 
+# RUN apt-get update \
+#      && apt-get install -y --no-install-recommends \
+#           npm \
+#           curl \
+#           protobuf-compiler \
+#      && rm -rf /var/lib/apt/lists/*
+
+# ARG GO_VERSION=1.25.0
+# RUN curl -L https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz | tar -C /usr/local -xz
+
+# ENV PATH="/usr/local/go/bin:/home/vscode/go/bin:${PATH}"
+
+# RUN mkdir -p /workspaces/BudgetBaseApp
+# WORKDIR /workspaces/BudgetBaseApp
+
+# USER vscode
+
+# RUN go install -v golang.org/x/tools/gopls@latest
+# RUN go install -v honnef.co/go/tools/cmd/staticcheck@latest
+# RUN go install -v github.com/go-delve/delve/cmd/dlv@latest
+# RUN go install -v google.golang.org/protobuf/cmd/protoc-gen-go@latest
+# RUN go install -v google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+# Installation des dépendances système
+# - python3 & pip : Base pour le backend
+# - mariadb-client : Pour se connecter à la BDD depuis le terminal
+# - libmariadb-dev & gcc : Nécessaires pour compiler certains drivers Python (mariadb, mysqlclient)
 RUN apt-get update \
      && apt-get install -y --no-install-recommends \
-          npm \
-          curl \
-          protobuf-compiler \
+          python3 \
+          python3-pip \
+          python3-venv \
+          libmariadb-dev \
+          gcc \
+          pkg-config \
      && rm -rf /var/lib/apt/lists/*
 
-ARG GO_VERSION=1.25.0
-RUN curl -L https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz | tar -C /usr/local -xz
-
-ENV PATH="/usr/local/go/bin:/home/vscode/go/bin:${PATH}"
-
-RUN mkdir -p /workspaces/BudgetBaseApp
-WORKDIR /workspaces/BudgetBaseApp
+RUN mkdir -p /workspaces/GoAvecPanacheApp
+WORKDIR /workspaces/GoAvecPanacheApp
 
 USER vscode
 
-RUN go install -v golang.org/x/tools/gopls@latest
-RUN go install -v honnef.co/go/tools/cmd/staticcheck@latest
-RUN go install -v github.com/go-delve/delve/cmd/dlv@latest
-RUN go install -v google.golang.org/protobuf/cmd/protoc-gen-go@latest
-RUN go install -v google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+RUN curl -fsSL https://bun.sh/install | bash
+
+ENV BUN_INSTALL="/home/vscode/.bun"
+ENV PATH="${BUN_INSTALL}/bin:${PATH}"
+
+# (Optionnel) Pré-installer les dépendances si les fichiers sont présents lors du build
+# Cela permet d'avoir l'environnement prêt plus vite, mais le volume monté prendra le dessus au runtime.
+# RUN cd api && uv sync
+# RUN cd web && bun install
+
 
 
 # # On part d'une image DevContainer Microsoft officielle (bien outillée)

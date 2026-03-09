@@ -1,0 +1,50 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "API: Uvicorn",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "main:app",
+                "--host", "0.0.0.0",
+                "--port", "6000",
+                "--reload"
+            ],
+            "cwd": "${workspaceFolder}/api",
+            "env": {
+                "DATABASE_URL": "postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms",
+                "LLM_CHAT_URL": "https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
+            },
+            "justMyCode": true
+        },
+        {
+            "name": "Front: Bun Dev",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "bun run dev --host 0.0.0.0 --port 3000",
+            "cwd": "${workspaceFolder}/web",
+            "env": {
+                "WEBAPP_BACK_URL": "http://localhost:6000"
+            }
+        },
+        {
+            "name": "Front (Back prod): Bun Dev",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "bun run dev --host 0.0.0.0 --port 3000",
+            "cwd": "${workspaceFolder}/web",
+            "env": {
+                "WEBAPP_BACK_URL": "https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr"
+            }
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Full Stack (API + Front)",
+            "configurations": ["API: Uvicorn", "Front: Bun Dev"],
+            "stopAll": true
+        }
+    ]
+}
