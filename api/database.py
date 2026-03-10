@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-engine = create_async_engine(DATABASE_URL, echo=True, future=True)
+engine = create_async_engine(DATABASE_URL, connect_args={"server_settings": {"search_path": "sae, public"}}, echo=True, future=True)
 
 async def init_db():
     # async with engine.begin() as conn:

@@ -31,8 +31,11 @@ interface ExperimentationBlockProps {
   onRemoveVariant: (experimentId: string, variantId: string) => void;
   onToggleVariant: (experimentId: string, variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
+  onRateVariant: (experimentId: string, variantId: string, isLike: boolean | null) => void;
+  onCommentVariant: (experimentId: string, variantId: string, comment: string) => void;
   onAddAnnotation: (experimentId: string, variantId: string, annotation: VariantAnnotation) => void;
   onScoreVariant: (experimentId: string, variantId: string, field: keyof VariantScores, value: number | null) => void;
+  onShareVariant: (experimentId: string, variantId: string) => Promise<string>;
 }
 
 const shouldIgnoreDrag = (target: EventTarget | null) => {
@@ -61,8 +64,11 @@ export function ExperimentationBlock({
   onRemoveVariant,
   onToggleVariant,
   onCopy,
+  onRateVariant,
+  onCommentVariant,
   onAddAnnotation,
   onScoreVariant,
+  onShareVariant,
 }: ExperimentationBlockProps) {
   const variantRowRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -310,8 +316,11 @@ export function ExperimentationBlock({
                         onRemove={(variantId) => onRemoveVariant(experiment.id, variantId)}
                         onToggleCollapse={(variantId) => onToggleVariant(experiment.id, variantId)}
                         onCopy={onCopy}
+                        onRate={(isLike) => onRateVariant(experiment.id, variant.id, isLike)}
+                        onComment={(comment) => onCommentVariant(experiment.id, variant.id, comment)}
                         onAddAnnotation={(variantId, annotation) => onAddAnnotation(experiment.id, variantId, annotation)}
                         onScoreChange={(variantId, field, value) => onScoreVariant(experiment.id, variantId, field, value)}
+                        onShare={(variantId) => onShareVariant(experiment.id, variantId)}
                       />
                     </div>
                   ))}

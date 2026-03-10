@@ -1,7 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './AcceesMediateur.css'; 
 
-export const AcceesMediateur = () => {
+interface MediateurAppProps {
+  backendUrl: string;
+  token: string;
+}
+
+export const AcceesMediateur = ({ backendUrl = "http://localhost:8000", token }: MediateurAppProps) => {
+  const [mediateurData, setMediateurData] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  
   const [formData, setFormData] = useState({
     nomOeuvre: '',
     texteSource: '',
@@ -11,6 +19,25 @@ export const AcceesMediateur = () => {
 
   const [anecdoteGenere, setAnecdoteGenere] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+
+  useEffect(() => {
+    const fetchInstance = async () => {
+      try {
+        const res = await fetch(`${backendUrl}/api/shared/${token}`);
+        
+        if (!res.ok) {
+          throw new Error("Ce lien magique n'existe pas ou a expiré.");
+        }
+        
+        const data = await res.json();
+        setMediateurData(data);
+      } catch (err: any) {
+        setError(err.message);
+      }
+    };
+
+    fetchInstance();
+  }, [backendUrl, token]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -51,6 +78,26 @@ ${anecdoteGenere}`;
     link.click();
     URL.revokeObjectURL(url);
   };
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="p-8 bg-white rounded-lg shadow-md text-red-500 font-bold text-center">
+          Erreur : {error}
+        </div>
+      </div>
+    );
+  }
+
+  if (!mediateurData) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="p-8 text-gray-600 animate-pulse">
+          Chargement du générateur d'anecdotes
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mediateur-container">

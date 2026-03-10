@@ -39,3 +39,9 @@ class Iteration(SQLModel, table=True):
     
     variante_id: Optional[int] = Field(default=None, foreign_key="variante.id")
     variante: Optional[Variante] = Relationship(back_populates="iterations")
+
+class SharedLink(SQLModel, table=True):
+    __tablename__ = "shared_links"
+
+    token: str = Field(primary_key=True, index=True, max_length=15)
+    payload: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
