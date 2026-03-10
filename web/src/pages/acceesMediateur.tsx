@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import './AcceesMediateur.css'; // On importe le fichier CSS ici
+import './AcceesMediateur.css'; 
 
 export const AcceesMediateur = () => {
-  // États pour les paramètres
   const [formData, setFormData] = useState({
     nomOeuvre: '',
     texteSource: '',
@@ -27,10 +26,10 @@ export const AcceesMediateur = () => {
     }, 1500);
   };
 
+  // --- TA FONCTION DE TELECHARGEMENT RE-INTEGREE ---
   const telechargerMarkdown = () => {
     if (!anecdoteGenere) return;
 
-    // Construction du contenu avec Frontmatter (YAML)
     const content = `---
 titre: ${formData.nomOeuvre}
 public: ${formData.publicCible}
@@ -42,80 +41,111 @@ date: ${new Date().toLocaleDateString()}
 
 ${anecdoteGenere}`;
 
-    // Création du blob et téléchargement
     const blob = new Blob([content], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    
-    // Formatage du nom de fichier : anecdote-nom-oeuvre.md
     const fileName = `anecdote-${formData.nomOeuvre.replace(/\s+/g, '-').toLowerCase()}.md`;
     
     link.href = url;
-    link.download = fileName || 'anecdote.md';
+    link.download = fileName;
     link.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
-      <h2>Générateur d'anecdotes pour Médiateurs</h2>
-      
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '30px' }}>
-        <input 
-          name="nomOeuvre" 
-          placeholder="Nom de l'œuvre" 
-          value={formData.nomOeuvre} 
-          onChange={handleChange} 
-        />
+    <div className="mediateur-container">
+      <div className="mediateur-content">
         
-        <textarea 
-          name="texteSource" 
-          placeholder="Texte source (contexte)" 
-          rows={4} 
-          value={formData.texteSource} 
-          onChange={handleChange} 
-        />
+        {/* Header avec style "Dashboard" */}
+        <header className="header-section">
+          <span className="badge">Assistant de Médiation</span>
+          <h1>Générateur d'anecdotes</h1>
+          <p className="text-muted">Transformez vos sources en récits captivants pour vos visiteurs.</p>
+        </header>
 
-        <select name="publicCible" value={formData.publicCible} onChange={handleChange}>
-          <option value="Enfants">Enfants</option>
-          <option value="Tout public">Tout public</option>
-          <option value="Experts">Experts / Scolaires</option>
-        </select>
+        <div className="main-grid">
+          
+          {/* Colonne Gauche : Paramètres (La Card) */}
+          <section className="card">
+            <h2 className="card-title">Paramètres du récit</h2>
+            
+            <div className="field-group">
+              <label>Nom de l'œuvre</label>
+              <input 
+                name="nomOeuvre" 
+                placeholder="Ex: La Joconde" 
+                value={formData.nomOeuvre} 
+                onChange={handleChange} 
+              />
+            </div>
+            
+            <div className="field-group">
+              <label>Texte source (contexte)</label>
+              <textarea 
+                name="texteSource" 
+                placeholder="Texte source (contexte)" 
+                rows={6} 
+                value={formData.texteSource} 
+                onChange={handleChange} 
+              />
+            </div>
 
-        <input 
-          name="intention" 
-          placeholder="Intention (ex: Humoristique, Pédagogique...)" 
-          value={formData.intention} 
-          onChange={handleChange} 
-        />
+            <div className="row">
+              <div className="field-group">
+                <label>Public cible</label>
+                <select name="publicCible" value={formData.publicCible} onChange={handleChange}>
+                  <option value="Enfants">Enfants</option>
+                  <option value="Tout public">Tout public</option>
+                  <option value="Experts">Experts / Scolaires</option>
+                </select>
+              </div>
 
-        <button 
-          onClick={handleGenerer} 
-          disabled={isGenerating || !formData.nomOeuvre}
-          style={{ backgroundColor: '#007bff', color: 'white', padding: '10px' }}
-        >
-          {isGenerating ? 'Génération en cours...' : 'Générer'}
-        </button>
-      </div>
+              <div className="field-group">
+                <label>Intention</label>
+                <input 
+                  name="intention" 
+                  placeholder="Ex: Humoristique..." 
+                  value={formData.intention} 
+                  onChange={handleChange} 
+                />
+              </div>
+            </div>
 
-      <hr />
+            <button 
+              className="btn-primary"
+              onClick={handleGenerer} 
+              disabled={isGenerating || !formData.nomOeuvre}
+            >
+              {isGenerating ? 'Génération en cours...' : 'Générer l\'anecdote'}
+            </button>
+          </section>
 
-      <div style={{ marginTop: '20px' }}>
-        <h3>Résultat de la génération :</h3>
-        <textarea 
-          readOnly 
-          style={{ width: '100%', minHeight: '200px', backgroundColor: '#f9f9f9' }} 
-          value={anecdoteGenere}
-          placeholder="L'anecdote apparaîtra ici..."
-        />
-        
-        <button 
-          onClick={telechargerMarkdown} 
-          disabled={!anecdoteGenere}
-          style={{ marginTop: '10px', backgroundColor: '#28a745', color: 'white', padding: '10px' }}
-        >
-          Télécharger l'anecdote (.md)
-        </button>
+          {/* Colonne Droite : Résultat */}
+          <section className="result-container">
+            <h2 className="card-title">Résultat de la génération</h2>
+            
+            <div className="output-wrapper">
+              <textarea 
+                className="output-area"
+                readOnly 
+                value={anecdoteGenere}
+                placeholder="L'anecdote apparaîtra ici..."
+              />
+              
+              {anecdoteGenere && (
+                <div className="download-bar">
+                  <button 
+                    className="btn-success"
+                    onClick={telechargerMarkdown}
+                  >
+                    Télécharger l'anecdote (.md)
+                  </button>
+                </div>
+              )}
+            </div>
+          </section>
+
+        </div>
       </div>
     </div>
   );
