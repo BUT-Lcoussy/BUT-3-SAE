@@ -13,8 +13,9 @@ from typing import Optional, List, Dict, Any
 from datetime import datetime
 
 from database import init_db, get_session
-from models import Experimentation, Variante, Iteration
+from models import Experimentation, Variante, Iteration, SharedLink
 from pydantic import BaseModel
+import uuid
 
 # Configuration
 LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://localhost:8000")
@@ -94,7 +95,11 @@ class GenerateRequest(BaseModel):
     variante_id: int | None = None
     iteration_name: str = "Draft"
 
+class ShareRequest(BaseModel):
+    variante_data: Dict[str, Any]
+
 class FeedbackUpdate(BaseModel):
+    nom: str | None = None
     retour_positif: bool | None = None
     commentaire: str | None = None
     annotations: List[Dict[str, Any]] | None = None
@@ -347,6 +352,8 @@ async def update_iteration_feedback(iteration_id: int, feedback: FeedbackUpdate,
     if not iteration:
         raise HTTPException(status_code=404, detail="Iteration introuvable")
 
+    if feedback.nom is not None:
+        iteration.nom = feedback.nom
     if feedback.retour_positif is not None:
         iteration.retour_positif = feedback.retour_positif
     if feedback.commentaire is not None:
@@ -359,3 +366,35 @@ async def update_iteration_feedback(iteration_id: int, feedback: FeedbackUpdate,
     db.add(iteration)
     await db.commit()
     return {"success": True}
+
+
+@app.post("/api/share")
+async def create_shared_link(req: ShareRequest, db: AsyncSession = Depends(get_session)):
+    # 1. Génère un token
+    token = str(uuid.uuid4())[:8] 
+    
+    # 2. Crée l'objet SQLModel
+    new_link = SharedLink(
+        token=token,
+        payload=req.variante_data
+    )
+    
+    # 3. Sauvegarde en base (exactement comme ton create_variante)
+    db.add(new_link)
+    await db.commit()
+    await db.refresh(new_link)
+        
+    return {"url": f"http://localhost:3000/?t={new_link.token}"}
+
+
+@app.get("/api/shared/{token}")
+async def get_shared_link(token: str, db: AsyncSession = Depends(get_session)):
+    # Recherche avec SQLModel
+    statement = select(SharedLink).where(SharedLink.token == token)
+    result = await db.execute(statement)
+    shared_link = result.scalar_one_or_none()
+    
+    if not shared_link:
+        raise HTTPException(status_code=404, detail="Lien invalide ou expiré.")
+        
+    return shared_link.payload

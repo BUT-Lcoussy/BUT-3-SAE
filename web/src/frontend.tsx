@@ -22,6 +22,7 @@
 
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { AcceesMediateur } from "./pages/acceesMediateur";
 
 async function start() {
   let backendUrl = "http://localhost:6000"; // Valeur par défaut locale
@@ -39,10 +40,19 @@ async function start() {
     console.warn("Config non chargée, utilisation du fallback local");
   }
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const shareToken = urlParams.get('t');
+
   // Seulement maintenant, on lance React avec la bonne URL
   const root = createRoot(document.getElementById("root")!);
   // On passe l'URL en prop pour éviter d'utiliser window globalement
-  root.render(<App backendUrl={backendUrl} />);
+  if (shareToken) {
+    // Si on a un token, on lance UNIQUEMENT l'App Client
+    root.render(<AcceesMediateur backendUrl={backendUrl} token={shareToken} />);
+  } else {
+    // Sinon, on lance ton application standard (l'Admin)
+    root.render(<App backendUrl={backendUrl} />);
+  }
 }
 
 // Lancement

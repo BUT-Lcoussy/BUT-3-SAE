@@ -35,7 +35,7 @@ export interface VariantScores {
 export interface Variant {
   id: string;
   dbId?: number;
-  versionId?: number;
+  iterationId?: number;
   name: string;
   modelTitle: string;
   role: string;
@@ -79,7 +79,7 @@ const generateId = () => Math.random().toString(36).slice(2, 10);
 export const createVariant = (position: number, overrides: Partial<Variant> = {}): Variant => ({
   id: overrides.id ?? generateId(),
   dbId: overrides.dbId,
-  versionId: overrides.versionId,
+  iterationId: overrides.iterationId,
   name: overrides.name ?? `Variante ${position}`,
   modelTitle: overrides.modelTitle ?? `Variante ${position}`,
   role: overrides.role ?? DEFAULT_ROLE,
