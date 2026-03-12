@@ -279,12 +279,6 @@ export function VariantCard({
               {variant.status === "success" && (
                 <span className="text-xs text-slate-500">Dernière mise à jour disponible</span>
               )}
-              {variant.validated && (
-                <span className="text-xs px-3 py-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 inline-flex items-center gap-2">
-                  <span aria-hidden="true">✓</span>
-                  Validée
-                </span>
-              )}
             </div>
             {variant.status === "error" && variant.error && (
               <div className="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded-xl px-4 py-2">
