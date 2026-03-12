@@ -29,7 +29,7 @@ spec:
               name: postgres
           volumeMounts:
             - name: but3-sae-n1-${APP_DB_NAME}-storage
-              mountPath: /var/lib/postgresql/data
+              mountPath: /var/lib/postgresql
       volumes:
         - name: but3-sae-n1-${APP_DB_NAME}-storage
           persistentVolumeClaim:
