@@ -201,11 +201,15 @@ export function VariantCard({
   const rawGeneratedText = (variant.generatedText ?? "").trim();
   const generatedSnippet = rawGeneratedText.slice(0, 280);
   const scoredParameters = scoreConfig.filter((item) => variant.scores[item.key] != null);
+  const canValidate = variant.status === "success";
+  const validationButtonLabel = variant.validated ? "Retirer la validation" : "Valider";
 
   return (
     <article
       className={`rounded-2xl border bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col transition-colors ${
-        variant.validated ? "border-emerald-400/70 shadow-emerald-950/20" : "border-slate-800"
+        variant.validated
+          ? "border-emerald-400/70 shadow-emerald-950/20 ring-1 ring-emerald-500/20"
+          : "border-slate-800"
       }`}
     >
       <div className="p-5 border-b border-slate-800 flex flex-col gap-4">
@@ -230,12 +234,25 @@ export function VariantCard({
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => onToggleValidation(variant.id)}
+              disabled={!canValidate}
+              className={`text-xs px-3 py-1 rounded-lg border transition-colors disabled:opacity-40 ${
+                variant.validated
+                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400"
+                  : "border-slate-700 text-slate-200 hover:border-slate-500"
+              }`}
+              title={canValidate ? "Bascule l'état validé de la variante" : "La variante doit être générée avant validation"}
+            >
+              {validationButtonLabel}
+            </button>
             <button 
               onClick={handleShareClick} 
               disabled={isSharing || variant.status !== "success" || !variant.validated} 
               className="text-xs px-3 py-1 rounded-lg border border-blue-500/40 text-blue-300 bg-blue-500/10 hover:border-blue-400 disabled:opacity-50 flex items-center gap-1"
               title={variant.validated ? "Générer un lien magique pour cette variante" : "Validez la variante avant de la partager"}
             >
+              {variant.validated && !isSharing ? <span aria-hidden="true">↗</span> : null}
               {isSharing ? "Génération..." : "Partager"}
             </button>
             <button onClick={() => onDuplicate(variant.id)} className="text-xs px-3 py-1 rounded-lg border border-slate-700 hover:border-slate-500">
@@ -295,13 +312,15 @@ export function VariantCard({
               )}
               <button
                 onClick={() => onToggleValidation(variant.id)}
+                disabled={!canValidate}
                 className={`ml-auto text-xs px-3 py-1 rounded-lg border ${
                   variant.validated
                     ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400"
                     : "border-slate-700 text-slate-200 hover:border-slate-500"
                 }`}
+                title={canValidate ? "Bascule l'état validé de la variante" : "La variante doit être générée avant validation"}
               >
-                {variant.validated ? "Retirer la validation" : "Valider"}
+                {validationButtonLabel}
               </button>
             </div>
             {variant.status === "error" && variant.error && (
