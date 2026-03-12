@@ -13,6 +13,7 @@ import {
   type VariantAnnotation,
   type VariantScores,
 } from "./components/variantTypes";
+import { getApiUrls } from './utils/constant';
 
 interface AppProps {
   backendUrl?: string;
@@ -22,9 +23,7 @@ type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
 
 export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
   const API_BASE = `${backendUrl}/api`;
-  const PROXY_API_BASE = `${API_BASE}/llmchat`;
-  const GETMODELS_PROXY_API_BASE = `${PROXY_API_BASE}/getmodels`;
-  const CHAT_PROXY_API_BASE = `${API_BASE}/chat`;
+  const { GETMODELS_PROXY_API_BASE, CHAT_PROXY_API_BASE } = getApiUrls(backendUrl);
 
   const [modelOptions, setModelOptions] = useState<string[]>([]);
   const [experiments, setExperiments] = useState<Experimentation[]>([]);
@@ -521,12 +520,7 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
 
     // 2. Construire le payload avec uniquement le contexte de l'expérimentation et la variante
     const payload = {
-      experimentContext: {
-        name: experiment.name,
-        model: experiment.selectedModel,
-        temperature: experiment.temperature,
-        sourceText: experiment.texteSource // Très utile d'avoir le texte source pour le client !
-      },
+      experiment: experiment,
       variant: variant // Les données générées, scores, contraintes, etc.
     };
     console.log(payload)

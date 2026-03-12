@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './AcceesMediateur.css'; 
+import { getApiUrls } from '../utils/constant';
 
 interface MediateurAppProps {
   backendUrl: string;
@@ -7,6 +8,8 @@ interface MediateurAppProps {
 }
 
 export const AcceesMediateur = ({ backendUrl = "http://localhost:8000", token }: MediateurAppProps) => {
+  const { GETMODELS_PROXY_API_BASE, CHAT_PROXY_API_BASE } = getApiUrls(backendUrl);
+
   const [mediateurData, setMediateurData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   
@@ -43,14 +46,48 @@ export const AcceesMediateur = ({ backendUrl = "http://localhost:8000", token }:
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleGenerer = () => {
+  const handleGenerer = async () => {
     setIsGenerating(true);
-    // Simulation d'un appel API
-    setTimeout(() => {
-      const simulation = `Voici une anecdote fascinante sur "${formData.nomOeuvre}" adaptée pour un public ${formData.publicCible.toLowerCase()}...`;
-      setAnecdoteGenere(simulation);
-      setIsGenerating(false);
-    }, 1500);
+
+    const getInfo = await fetch(`${backendUrl}/api/shared/${token}`, {
+      method: "GET", headers: { "Content-Type": "application/json" },
+    });
+
+    const varAndExp = await getInfo.json()
+
+    try {
+      const payload = {
+        role: varAndExp.variant.role,
+        cible: formData.publicCible,
+        tache: varAndExp.variant.task,
+        contrainte: varAndExp.variant.constraints,
+        format_sortie: varAndExp.variant.outputFormat,
+        texte_source: formData.texteSource,
+        temperature: varAndExp.experiment.temperature,
+        max_iter: varAndExp.experiment.maxIter,
+        experimentation_id: varAndExp.experiment.dbId ?? null,
+        variante_id: varAndExp.variant.dbId ?? null,
+        iteration_name: varAndExp.variant.name || "Draft"
+      };
+
+      const endpoint = `${CHAT_PROXY_API_BASE}/${encodeURIComponent(varAndExp.experiment.selectedModel || "")}`;
+
+      const response = await fetch(endpoint, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+      const data = await response.json();
+      
+      const generatedText = (data?.response as string) ?? "";
+
+      setAnecdoteGenere(generatedText);
+
+    } catch (error) {
+      console.log(error)
+    } finally {
+    setIsGenerating(false);
+    }
   };
 
   // --- TA FONCTION DE TELECHARGEMENT RE-INTEGREE ---
