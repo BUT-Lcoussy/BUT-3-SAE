@@ -91,12 +91,12 @@ deploy:
     - $KUBECTL delete --ignore-not-found=true -f k8s/ 
 
     # --- WIPE DB ---
-    - $KUBECTL delete --ignore-not-found=true deployments --all --namespace=$K8S_NAMESPACE
-    - $KUBECTL delete --ignore-not-found=true pvc --all --namespace=$K8S_NAMESPACE --wait=false
-    - |
-      for pvc in $($KUBECTL get pvc -n $K8S_NAMESPACE -o name); do
-        $KUBECTL patch $pvc -n $K8S_NAMESPACE -p '{"metadata":{"finalizers":null}}' --type=merge
-      done
+    # - $KUBECTL delete --ignore-not-found=true deployments --all --namespace=$K8S_NAMESPACE
+    # - $KUBECTL delete --ignore-not-found=true pvc --all --namespace=$K8S_NAMESPACE --wait=false
+    # - |
+    #   for pvc in $($KUBECTL get pvc -n $K8S_NAMESPACE -o name); do
+    #     $KUBECTL patch $pvc -n $K8S_NAMESPACE -p '{"metadata":{"finalizers":null}}' --type=merge
+    #   done
 
     - export APP_DB_NAME="app-postgres"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_POSTGRES}"
