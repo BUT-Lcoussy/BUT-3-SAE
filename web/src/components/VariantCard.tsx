@@ -214,32 +214,7 @@ export function VariantCard({
     >
       <div className="p-5 border-b border-slate-800 flex flex-col gap-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-3 flex-wrap">
-            <input
-              value={variant.name}
-              onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
-              className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
-            />
-            {variant.validated && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
-                <span aria-hidden="true">✓</span>
-                Validée
-              </span>
-            )}
-          </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={() => onToggleValidation(variant.id)}
-              disabled={!canValidate}
-              className={`text-xs px-3 py-1 rounded-lg border transition-colors disabled:opacity-40 ${
-                variant.validated
-                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400"
-                  : "border-slate-700 text-slate-200 hover:border-slate-500"
-              }`}
-              title={canValidate ? "Bascule l'état validé de la variante" : "La variante doit être générée avant validation"}
-            >
-              {validationButtonLabel}
-            </button>
             <button 
               onClick={handleShareClick} 
               disabled={isSharing || variant.status !== "success" || !variant.validated} 
@@ -655,12 +630,6 @@ export function VariantCard({
                       className="px-3 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm"
                     >
                       Annuler
-                    </button>
-                    <button
-                      onClick={handleValidateFeedback}
-                      className="px-3 py-1 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
-                    >
-                      Valider
                     </button>
                   </div>
                 </div>
