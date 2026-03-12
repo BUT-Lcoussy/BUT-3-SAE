@@ -19,6 +19,7 @@ import uuid
 
 # Configuration
 LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://localhost:6000")
+WEBAPP_FRONT_URL = os.getenv("WEBAPP_FRONT_URL", "http://localhost:3000")
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -104,6 +105,7 @@ class FeedbackUpdate(BaseModel):
     commentaire: str | None = None
     annotations: List[Dict[str, Any]] | None = None
     scores: Dict[str, Any] | None = None
+    lock: bool | None = None
     
 # DTOs CRUD
 class ExperimentationCreate(BaseModel):
@@ -362,6 +364,8 @@ async def update_iteration_feedback(iteration_id: int, feedback: FeedbackUpdate,
         iteration.annotations = feedback.annotations
     if feedback.scores is not None:
         iteration.scores = feedback.scores
+    if feedback.lock is not None:
+        iteration.lock = feedback.lock
         
     db.add(iteration)
     await db.commit()
@@ -384,7 +388,7 @@ async def create_shared_link(req: ShareRequest, db: AsyncSession = Depends(get_s
     await db.commit()
     await db.refresh(new_link)
         
-    return {"url": f"http://localhost:3000/?t={new_link.token}"}
+    return {"url": f"{WEBAPP_FRONT_URL}/?t={new_link.token}"}
 
 
 @app.get("/api/shared/{token}")
