@@ -7,3 +7,4 @@ aiomysql
 cryptography
 python-dotenv
 asyncpg
+psycopg2-binary
