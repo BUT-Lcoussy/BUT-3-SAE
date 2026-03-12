@@ -667,6 +667,7 @@ interface VariantCardProps {
   onDuplicate: (variantId: string) => void;
   onRemove: (variantId: string) => void;
   onToggleCollapse: (variantId: string) => void;
+  onToggleValidation: (variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
   onRate: (isLike: boolean | null) => void;
   onComment: (comment: string) => void;
@@ -685,6 +686,7 @@ export function VariantCard({
   onDuplicate,
   onRemove,
   onToggleCollapse,
+  onToggleValidation,
   onCopy,
   onRate,
   onComment,
@@ -856,20 +858,38 @@ export function VariantCard({
   const scoredParameters = scoreConfig.filter((item) => variant.scores[item.key] != null);
 
   return (
-    <article className="rounded-2xl border border-slate-800 bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col">
+    <article
+      className={`rounded-2xl border bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col transition-colors ${
+        variant.validated ? "border-emerald-400/70 shadow-emerald-950/20" : "border-slate-800"
+      }`}
+    >
       <div className="p-5 border-b border-slate-800 flex flex-col gap-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <input
-            value={variant.name}
-            onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
-            className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
-          />
+          <div className="flex items-center gap-3 flex-wrap">
+            <input
+              value={variant.name}
+              onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
+              className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
+            />
+            {variant.validated && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
+                <span aria-hidden="true">✓</span>
+                Validée
+              </span>
+            )}
+            {variant.validated && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-200">
+                <span aria-hidden="true">↗</span>
+                Partage back-office
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button 
               onClick={handleShareClick} 
-              disabled={isSharing || variant.status !== "success"} 
+              disabled={isSharing || variant.status !== "success" || !variant.validated} 
               className="text-xs px-3 py-1 rounded-lg border border-blue-500/40 text-blue-300 bg-blue-500/10 hover:border-blue-400 disabled:opacity-50 flex items-center gap-1"
-              title="Générer un lien magique pour cette variante"
+              title={variant.validated ? "Générer un lien magique pour cette variante" : "Validez la variante avant de la partager"}
             >
               {isSharing ? "Génération..." : "Partager"}
             </button>
@@ -916,6 +936,28 @@ export function VariantCard({
               {variant.status === "success" && (
                 <span className="text-xs text-slate-500">Dernière mise à jour disponible</span>
               )}
+              {variant.validated && (
+                <span className="text-xs px-3 py-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 inline-flex items-center gap-2">
+                  <span aria-hidden="true">✓</span>
+                  Validée
+                </span>
+              )}
+              {variant.validated && (
+                <span className="text-xs px-3 py-1 rounded-full border border-blue-400/30 bg-blue-500/10 text-blue-200 inline-flex items-center gap-2">
+                  <span aria-hidden="true">↗</span>
+                  Partage activé
+                </span>
+              )}
+              <button
+                onClick={() => onToggleValidation(variant.id)}
+                className={`ml-auto text-xs px-3 py-1 rounded-lg border ${
+                  variant.validated
+                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400"
+                    : "border-slate-700 text-slate-200 hover:border-slate-500"
+                }`}
+              >
+                {variant.validated ? "Retirer la validation" : "Valider"}
+              </button>
             </div>
             {variant.status === "error" && variant.error && (
               <div className="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded-xl px-4 py-2">

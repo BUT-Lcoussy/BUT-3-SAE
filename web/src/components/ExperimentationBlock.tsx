@@ -30,6 +30,7 @@ interface ExperimentationBlockProps {
   onDuplicateVariant: (experimentId: string, variantId: string) => void;
   onRemoveVariant: (experimentId: string, variantId: string) => void;
   onToggleVariant: (experimentId: string, variantId: string) => void;
+  onToggleVariantValidation: (experimentId: string, variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
   onRateVariant: (experimentId: string, variantId: string, isLike: boolean | null) => void;
   onCommentVariant: (experimentId: string, variantId: string, comment: string) => void;
@@ -63,6 +64,7 @@ export function ExperimentationBlock({
   onDuplicateVariant,
   onRemoveVariant,
   onToggleVariant,
+  onToggleVariantValidation,
   onCopy,
   onRateVariant,
   onCommentVariant,
@@ -315,6 +317,7 @@ export function ExperimentationBlock({
                         onDuplicate={(variantId) => onDuplicateVariant(experiment.id, variantId)}
                         onRemove={(variantId) => onRemoveVariant(experiment.id, variantId)}
                         onToggleCollapse={(variantId) => onToggleVariant(experiment.id, variantId)}
+                        onToggleValidation={(variantId) => onToggleVariantValidation(experiment.id, variantId)}
                         onCopy={onCopy}
                         onRate={(isLike) => onRateVariant(experiment.id, variant.id, isLike)}
                         onComment={(comment) => onCommentVariant(experiment.id, variant.id, comment)}
