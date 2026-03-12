@@ -220,12 +220,6 @@ export function VariantCard({
               onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
               className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
             />
-            {variant.validated && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
-                <span aria-hidden="true">✓</span>
-                Validée
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button 
@@ -292,24 +286,6 @@ export function VariantCard({
               {variant.status === "success" && (
                 <span className="text-xs text-slate-500">Dernière mise à jour disponible</span>
               )}
-              {variant.validated && (
-                <span className="text-xs px-3 py-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 inline-flex items-center gap-2">
-                  <span aria-hidden="true">✓</span>
-                  Validée
-                </span>
-              )}
-              <button
-                onClick={() => onToggleValidation(variant.id)}
-                disabled={!canValidate}
-                className={`ml-auto text-xs px-3 py-1 rounded-lg border ${
-                  variant.validated
-                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400"
-                    : "border-slate-700 text-slate-200 hover:border-slate-500"
-                }`}
-                title={canValidate ? "Bascule l'état validé de la variante" : "La variante doit être générée avant validation"}
-              >
-                {validationButtonLabel}
-              </button>
             </div>
             {variant.status === "error" && variant.error && (
               <div className="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded-xl px-4 py-2">
@@ -655,12 +631,6 @@ export function VariantCard({
                       className="px-3 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm"
                     >
                       Annuler
-                    </button>
-                    <button
-                      onClick={handleValidateFeedback}
-                      className="px-3 py-1 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-500"
-                    >
-                      Valider
                     </button>
                   </div>
                 </div>
