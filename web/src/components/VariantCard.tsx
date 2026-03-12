@@ -104,9 +104,9 @@ export function VariantCard({
             {variant.validated && (
               <span
                 title="Variante prête pour le back-office"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                className="inline-flex h-8 w-18 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
               >
-                ↗
+                Exportée
               </span>
             )}
             <button onClick={() => onDuplicate(variant.id)} className="text-xs px-3 py-1 rounded-lg border border-slate-700 hover:border-slate-500">
