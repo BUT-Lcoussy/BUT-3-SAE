@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import type { Variant, VariantAnnotation, VariantEditableField, VariantScores } from "./variantTypes";
 import { TARGET_OPTIONS } from "./variantTypes";
 
@@ -12,9 +12,13 @@ interface VariantCardProps {
   onDuplicate: (variantId: string) => void;
   onRemove: (variantId: string) => void;
   onToggleCollapse: (variantId: string) => void;
+  onToggleValidation: (variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
+  onRate: (isLike: boolean | null) => void;
+  onComment: (comment: string) => void;
   onAddAnnotation: (variantId: string, annotation: VariantAnnotation) => void;
   onScoreChange: (variantId: string, field: keyof VariantScores, value: number | null) => void;
+  onShare: (variantId: string) => Promise<string>;
 }
 
 export function VariantCard({
@@ -27,35 +31,74 @@ export function VariantCard({
   onDuplicate,
   onRemove,
   onToggleCollapse,
+  onToggleValidation,
   onCopy,
+  onRate,
+  onComment,
   onAddAnnotation,
   onScoreChange,
+  onShare,
 }: VariantCardProps) {
   const copiedPrompt = copiedInfo?.variantId === variant.id && copiedInfo.type === "prompt";
   const copiedResult = copiedInfo?.variantId === variant.id && copiedInfo.type === "result";
-  const [feedbackType, setFeedbackType] = useState<"like" | "dislike" | null>(null);
-  const [feedbackComment, setFeedbackComment] = useState("");
+  
+  // Utilisation d'un state local pour le champ texte, synchronisé avec la BDD
+  const [localComment, setLocalComment] = useState(variant.userComment || "");
   const [showCommentInput, setShowCommentInput] = useState<"like" | "dislike" | null>(null);
   const [pendingSelection, setPendingSelection] = useState<{ start: number; end: number; text: string } | null>(null);
   const [pendingAnnotation, setPendingAnnotation] = useState<{ sentiment: "like" | "dislike" | null; comment: string }>({
     sentiment: null,
     comment: "",
   });
+  
   const textRef = useRef<HTMLDivElement>(null);
 
+  const [isSharing, setIsSharing] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+
+  // Mettre à jour le commentaire local si on charge depuis la base
+  useEffect(() => {
+    setLocalComment(variant.userComment || "");
+  }, [variant.userComment]);
+
+  const handleShareClick = async () => {
+    setIsSharing(true);
+    try {
+      const url = await onShare(variant.id);
+      setShareUrl(url);
+      await navigator.clipboard.writeText(url);
+      setCopiedShareLink(true);
+      setTimeout(() => setCopiedShareLink(false), 3000);
+    } catch (error) {
+      console.error("Erreur lors du partage", error);
+      alert("Erreur lors de la génération du lien.");
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
   const handleFeedbackClick = (type: "like" | "dislike") => {
-    setFeedbackType(type);
-    setShowCommentInput(type);
-    if (type === "like") {
-      setFeedbackComment("");
+    if (variant.userFeedback === type) {
+      onRate(null);
+      setShowCommentInput(null);
+    } else {
+      onRate(type === "like");
+      if (!variant.userComment || variant.userComment.trim() === "") {
+        setShowCommentInput(type);
+      } else {
+        setShowCommentInput(null);
+      }
     }
   };
 
   const handleValidateFeedback = () => {
-    if (feedbackType === "dislike" && !feedbackComment.trim()) {
+    if (variant.userFeedback === "dislike" && !localComment.trim()) {
       alert("Merci d'expliquer pourquoi cette anecdote ne vous plaît pas avant de valider.");
       return;
     }
+    
+    onComment(localComment);
     setShowCommentInput(null);
   };
 
@@ -160,15 +203,41 @@ export function VariantCard({
   const scoredParameters = scoreConfig.filter((item) => variant.scores[item.key] != null);
 
   return (
-    <article className="rounded-2xl border border-slate-800 bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col">
+    <article
+      className={`rounded-2xl border bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col transition-colors ${
+        variant.validated ? "border-emerald-400/70 shadow-emerald-950/20" : "border-slate-800"
+      }`}
+    >
       <div className="p-5 border-b border-slate-800 flex flex-col gap-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <input
-            value={variant.name}
-            onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
-            className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
-          />
+          <div className="flex items-center gap-3 flex-wrap">
+            <input
+              value={variant.name}
+              onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
+              className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
+            />
+            {variant.validated && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
+                <span aria-hidden="true">✓</span>
+                Validée
+              </span>
+            )}
+            {variant.validated && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-200">
+                <span aria-hidden="true">↗</span>
+                Partage back-office
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <button 
+              onClick={handleShareClick} 
+              disabled={isSharing || variant.status !== "success" || !variant.validated} 
+              className="text-xs px-3 py-1 rounded-lg border border-blue-500/40 text-blue-300 bg-blue-500/10 hover:border-blue-400 disabled:opacity-50 flex items-center gap-1"
+              title={variant.validated ? "Générer un lien magique pour cette variante" : "Validez la variante avant de la partager"}
+            >
+              {isSharing ? "Génération..." : "Partager"}
+            </button>
             <button onClick={() => onDuplicate(variant.id)} className="text-xs px-3 py-1 rounded-lg border border-slate-700 hover:border-slate-500">
               Dupliquer
             </button>
@@ -192,6 +261,17 @@ export function VariantCard({
           </div>
         </div>
 
+        {shareUrl && (
+          <div className="mt-2 p-2 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-between gap-3 text-sm">
+            <a href={shareUrl} target="_blank" rel="noreferrer" className="text-blue-300 hover:underline truncate">
+              {shareUrl}
+            </a>
+            <span className="text-xs text-blue-400 shrink-0">
+              {copiedShareLink ? "✅ Lien copié !" : ""}
+            </span>
+          </div>
+        )}
+
         {variant.collapsed ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
@@ -201,6 +281,28 @@ export function VariantCard({
               {variant.status === "success" && (
                 <span className="text-xs text-slate-500">Dernière mise à jour disponible</span>
               )}
+              {variant.validated && (
+                <span className="text-xs px-3 py-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 inline-flex items-center gap-2">
+                  <span aria-hidden="true">✓</span>
+                  Validée
+                </span>
+              )}
+              {variant.validated && (
+                <span className="text-xs px-3 py-1 rounded-full border border-blue-400/30 bg-blue-500/10 text-blue-200 inline-flex items-center gap-2">
+                  <span aria-hidden="true">↗</span>
+                  Partage activé
+                </span>
+              )}
+              <button
+                onClick={() => onToggleValidation(variant.id)}
+                className={`ml-auto text-xs px-3 py-1 rounded-lg border ${
+                  variant.validated
+                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400"
+                    : "border-slate-700 text-slate-200 hover:border-slate-500"
+                }`}
+              >
+                {variant.validated ? "Retirer la validation" : "Valider"}
+              </button>
             </div>
             {variant.status === "error" && variant.error && (
               <div className="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded-xl px-4 py-2">
@@ -504,7 +606,7 @@ export function VariantCard({
                 <button
                   onClick={() => handleFeedbackClick("like")}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-emerald-300 transition-colors ${
-                    feedbackType === "like"
+                    variant.userFeedback === "like"
                       ? "border-emerald-400 bg-emerald-500/15"
                       : "border-emerald-500/40 hover:bg-emerald-500/10"
                   }`}
@@ -514,7 +616,7 @@ export function VariantCard({
                 <button
                   onClick={() => handleFeedbackClick("dislike")}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-amber-300 transition-colors ${
-                    feedbackType === "dislike"
+                    variant.userFeedback === "dislike"
                       ? "border-amber-400 bg-amber-500/15"
                       : "border-amber-500/40 hover:bg-amber-500/10"
                   }`}
@@ -522,6 +624,8 @@ export function VariantCard({
                   👎 Je n'aime pas
                 </button>
               </div>
+
+              {/* Champ d'entrée pour le commentaire (proposé uniquement si aucun commentaire n'existe) */}
               {showCommentInput && (
                 <div className="space-y-2">
                   <p className="text-xs text-slate-500">
@@ -530,8 +634,8 @@ export function VariantCard({
                       : "Partagez ce qui vous a plu (optionnel)."}
                   </p>
                   <textarea
-                    value={feedbackComment}
-                    onChange={(event) => setFeedbackComment(event.target.value)}
+                    value={localComment}
+                    onChange={(event) => setLocalComment(event.target.value)}
                     placeholder="Votre commentaire..."
                     className="w-full min-h-[100px] rounded-xl border border-slate-700 bg-slate-950/60 p-3 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
@@ -539,8 +643,7 @@ export function VariantCard({
                     <button
                       onClick={() => {
                         setShowCommentInput(null);
-                        setFeedbackType(null);
-                        setFeedbackComment("");
+                        setLocalComment(variant.userComment || ""); // Reset à la valeur existante
                       }}
                       className="px-3 py-1 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm"
                     >
@@ -555,10 +658,18 @@ export function VariantCard({
                   </div>
                 </div>
               )}
-              {!showCommentInput && feedbackComment && (
-                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+
+              {/* Affichage du commentaire validé avec option pour le modifier */}
+              {!showCommentInput && variant.userComment && (
+                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 group relative">
                   <p className="text-xs uppercase text-slate-500 mb-1">Commentaire enregistré</p>
-                  <p className="text-sm text-slate-200 whitespace-pre-wrap">{feedbackComment}</p>
+                  <p className="text-sm text-slate-200 whitespace-pre-wrap">{variant.userComment}</p>
+                  <button
+                    onClick={() => setShowCommentInput(variant.userFeedback || "like")}
+                    className="absolute top-3 right-3 text-xs text-blue-400 hover:text-blue-300 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    Modifier
+                  </button>
                 </div>
               )}
             </div>

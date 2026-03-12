@@ -29,9 +29,13 @@ interface ExperimentationBlockProps {
   onDuplicateVariant: (experimentId: string, variantId: string) => void;
   onRemoveVariant: (experimentId: string, variantId: string) => void;
   onToggleVariant: (experimentId: string, variantId: string) => void;
+  onToggleVariantValidation: (experimentId: string, variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
+  onRateVariant: (experimentId: string, variantId: string, isLike: boolean | null) => void;
+  onCommentVariant: (experimentId: string, variantId: string, comment: string) => void;
   onAddAnnotation: (experimentId: string, variantId: string, annotation: VariantAnnotation) => void;
   onScoreVariant: (experimentId: string, variantId: string, field: keyof VariantScores, value: number | null) => void;
+  onShareVariant: (experimentId: string, variantId: string) => Promise<string>;
 }
 
 const shouldIgnoreDrag = (target: EventTarget | null) => {
@@ -58,9 +62,13 @@ export function ExperimentationBlock({
   onDuplicateVariant,
   onRemoveVariant,
   onToggleVariant,
+  onToggleVariantValidation,
   onCopy,
+  onRateVariant,
+  onCommentVariant,
   onAddAnnotation,
   onScoreVariant,
+  onShareVariant,
 }: ExperimentationBlockProps) {
   const variantRowRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -233,6 +241,18 @@ export function ExperimentationBlock({
                 </div>
                 <p className="text-xs text-slate-500">Ajuste la créativité de la génération.</p>
               </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm text-slate-400">Nombre d'Itérations</label>
+                  <div className="flex items-center gap-2">
+                    <div className="rounded-xl border border-slate-700 bg-slate-950/60 px-4 py-2 text-white min-w-[56px] text-center">
+                      2
+                    </div>
+                    <span className="text-xs text-slate-400">itérations</span>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-500">La génération utilise toujours 2 itérations.</p>
+              </div>
             </div>
           </div>
 
@@ -287,9 +307,13 @@ export function ExperimentationBlock({
                         onDuplicate={(variantId) => onDuplicateVariant(experiment.id, variantId)}
                         onRemove={(variantId) => onRemoveVariant(experiment.id, variantId)}
                         onToggleCollapse={(variantId) => onToggleVariant(experiment.id, variantId)}
+                        onToggleValidation={(variantId) => onToggleVariantValidation(experiment.id, variantId)}
                         onCopy={onCopy}
+                        onRate={(isLike) => onRateVariant(experiment.id, variant.id, isLike)}
+                        onComment={(comment) => onCommentVariant(experiment.id, variant.id, comment)}
                         onAddAnnotation={(variantId, annotation) => onAddAnnotation(experiment.id, variantId, annotation)}
                         onScoreChange={(variantId, field, value) => onScoreVariant(experiment.id, variantId, field, value)}
+                        onShare={(variantId) => onShareVariant(experiment.id, variantId)}
                       />
                     </div>
                   ))}

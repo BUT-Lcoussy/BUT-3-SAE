@@ -13,8 +13,9 @@ from typing import Optional, List, Dict, Any
 from datetime import datetime
 
 from database import init_db, get_session
-from models import Experimentation, Variante, Version
+from models import Experimentation, Variante, Iteration, SharedLink
 from pydantic import BaseModel
+import uuid
 
 # Configuration
 LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://localhost:8000")
@@ -39,14 +40,16 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https://ns-sae-n1-webapp-front.labs.iut-larochelle.fr",
-        "http://localhost:3000"
+        "http://localhost:3000",
+        "https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr",
+        "http://localhost:8000"
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-class VersionRead(BaseModel):
+class IterationRead(BaseModel):
     id: int
     nom: str
     temperature: float
@@ -67,7 +70,7 @@ class VersionRead(BaseModel):
 class VarianteRead(BaseModel):
     id: int
     nom_modele: str
-    versions: List[VersionRead] = []
+    iterations: List[IterationRead] = []
 
 class ExperimentationRead(BaseModel):
     id: int
@@ -90,9 +93,13 @@ class GenerateRequest(BaseModel):
     max_iter: int = 1 
     experimentation_id: int | None = None
     variante_id: int | None = None
-    version_name: str = "Draft"
+    iteration_name: str = "Draft"
+
+class ShareRequest(BaseModel):
+    variante_data: Dict[str, Any]
 
 class FeedbackUpdate(BaseModel):
+    nom: str | None = None
     retour_positif: bool | None = None
     commentaire: str | None = None
     annotations: List[Dict[str, Any]] | None = None
@@ -205,9 +212,9 @@ async def generate_and_save(
 
     duration_ms = int((time.time() - start_time) * 1000)
 
-    # 4. Sauvegarde de la Version (Résultat)
-    version = Version(
-        nom=request.version_name,
+    # 4. Sauvegarde de l'Iteration (Résultat)
+    iteration = Iteration(
+        nom=request.iteration_name,
         temperature=request.temperature,
         role=request.role,
         cible=request.cible,
@@ -221,15 +228,15 @@ async def generate_and_save(
         commentaire=error_msg if error_msg else None
     )
     
-    db.add(version)
+    db.add(iteration)
     await db.commit()
-    await db.refresh(version)
+    await db.refresh(iteration)
 
     return {
         "response": ai_response_content,
         "experimentation_id": exp.id,
         "variante_id": variante.id,
-        "version_id": version.id,
+        "iteration_id": iteration.id,
         "error": error_msg
     }
 
@@ -273,7 +280,7 @@ async def get_all_experimentations(db: AsyncSession = Depends(get_session)):
     query = (
         select(Experimentation)
         .options(
-            selectinload(Experimentation.variantes).selectinload(Variante.versions)
+            selectinload(Experimentation.variantes).selectinload(Variante.iterations)
         )
         .order_by(Experimentation.id)
     )
@@ -338,22 +345,56 @@ async def delete_variante(var_id: int, db: AsyncSession = Depends(get_session)):
 
 
 
-# --- Route Patch Version (Feedback) ---
-@app.patch("/api/versions/{version_id}")
-async def update_version_feedback(version_id: int, feedback: FeedbackUpdate, db: AsyncSession = Depends(get_session)):
-    version = await db.get(Version, version_id)
-    if not version:
-        raise HTTPException(status_code=404, detail="Version introuvable")
+# --- Route Patch Iteration (Feedback) ---
+@app.patch("/api/iterations/{iteration_id}")
+async def update_iteration_feedback(iteration_id: int, feedback: FeedbackUpdate, db: AsyncSession = Depends(get_session)):
+    iteration = await db.get(Iteration, iteration_id)
+    if not iteration:
+        raise HTTPException(status_code=404, detail="Iteration introuvable")
 
+    if feedback.nom is not None:
+        iteration.nom = feedback.nom
     if feedback.retour_positif is not None:
-        version.retour_positif = feedback.retour_positif
+        iteration.retour_positif = feedback.retour_positif
     if feedback.commentaire is not None:
-        version.commentaire = feedback.commentaire
+        iteration.commentaire = feedback.commentaire
     if feedback.annotations is not None:
-        version.annotations = feedback.annotations
+        iteration.annotations = feedback.annotations
     if feedback.scores is not None:
-        version.scores = feedback.scores
+        iteration.scores = feedback.scores
         
-    db.add(version)
+    db.add(iteration)
     await db.commit()
     return {"success": True}
+
+
+@app.post("/api/share")
+async def create_shared_link(req: ShareRequest, db: AsyncSession = Depends(get_session)):
+    # 1. Génère un token
+    token = str(uuid.uuid4())[:8] 
+    
+    # 2. Crée l'objet SQLModel
+    new_link = SharedLink(
+        token=token,
+        payload=req.variante_data
+    )
+    
+    # 3. Sauvegarde en base (exactement comme ton create_variante)
+    db.add(new_link)
+    await db.commit()
+    await db.refresh(new_link)
+        
+    return {"url": f"http://localhost:3000/?t={new_link.token}"}
+
+
+@app.get("/api/shared/{token}")
+async def get_shared_link(token: str, db: AsyncSession = Depends(get_session)):
+    # Recherche avec SQLModel
+    statement = select(SharedLink).where(SharedLink.token == token)
+    result = await db.execute(statement)
+    shared_link = result.scalar_one_or_none()
+    
+    if not shared_link:
+        raise HTTPException(status_code=404, detail="Lien invalide ou expiré.")
+        
+    return shared_link.payload

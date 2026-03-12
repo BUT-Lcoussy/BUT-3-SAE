@@ -1,5 +1,72 @@
+// {
+//     "name": "BudgetBase App DevContainer",
+// 	"build": {
+// 		"dockerfile": "Dockerfile",
+//         "context": "..",
+//         "args": {
+// 			"VARIANT": "trixie"
+//         }
+//     },
+//     "workspaceFolder": "/workspaces/BudgetBaseApp",
+//     "mounts": [
+//         "type=bind,source=/home/${localEnv:USER}/.ssh,target=/home/vscode/.ssh,readonly",
+//         "type=bind,source=/home/${localEnv:USER}/.gitconfig,target=/home/vscode/.gitconfig",
+//         "type=bind,source=/home/${localEnv:USER}/.zsh_history,target=/home/vscode/.zsh_history"
+//     ],
+//     "containerEnv": {
+//         "GOPATH": "/home/vscode/go"
+//     },
+//     "customizations": {
+//         "vscodium": {
+//             "extensions": {
+//                 "golang.Go": {},
+//                 "esbenp.prettier-vscode": {},                
+//                 "dbaeumer.vscode-eslint": {},                
+//                 "dsznajder.es7-react-js-snippets": {},       
+//                 "vscode.vscode-typescript-next": {},         
+//                 "vscode.vite": {},                           
+//                 "formulahendry.auto-rename-tag": {},         
+//                 "formulahendry.auto-close-tag": {},          
+//                 "zxh404.vscode-proto3": {},          
+//                 "xabikos.ReactSnippets": {},
+//                 "webben.browserslist": {
+//                     "registry": "openvsx",
+//                     "version": "11.0.0"
+//                 }
+//             },
+//             "registries": {
+//                 "openvsx": {
+//                     "url": "https://open-vsx.org/vscode/gallery",
+//                     "headers": {
+//                         "Accept": "application/json"
+//                     }
+//                 }
+//             },
+//             "settings": {
+//                 "terminal.integrated.defaultProfile.linux": "zsh"
+//             }
+//         }
+//     },
+//     "forwardPorts": [],
+// 	"runArgs": [
+//         "-ti",
+// 		"--privileged",
+// 		"--init", 
+//         "--cap-add=SYS_PTRACE", 
+//         "--security-opt", "seccomp=unconfined",
+// 		"--net",
+// 		"host",
+//         "--env-file",
+//         "${localWorkspaceFolder}/.env",
+//         "--name",
+//         "BudgetBase-devcontainer"
+// 	],
+//     "postStartCommand": "cd /workspaces/BudgetBaseApp/front && npm install",// && cd /workspaces/BudgetBaseApp/back && go install",
+//     "remoteUser": "vscode"
+// }
+
 {
-    "name": "BudgetBase App DevContainer",
+    "name": "GoAvecPanache App DevContainer",
 	"build": {
 		"dockerfile": "Dockerfile",
         "context": "..",
@@ -7,19 +74,18 @@
 			"VARIANT": "trixie"
         }
     },
-    "workspaceFolder": "/workspaces/BudgetBaseApp",
+    "workspaceFolder": "/workspaces/GoAvecPanacheApp",
     "mounts": [
         "type=bind,source=/home/${localEnv:USER}/.ssh,target=/home/vscode/.ssh,readonly",
         "type=bind,source=/home/${localEnv:USER}/.gitconfig,target=/home/vscode/.gitconfig",
         "type=bind,source=/home/${localEnv:USER}/.zsh_history,target=/home/vscode/.zsh_history"
     ],
-    "containerEnv": {
-        "GOPATH": "/home/vscode/go"
-    },
     "customizations": {
         "vscodium": {
             "extensions": {
-                "golang.Go": {},
+                "ms-python.python": {},
+                "oven.bun-vscode": {},
+                "tamasfe.even-better-toml": {},
                 "esbenp.prettier-vscode": {},                
                 "dbaeumer.vscode-eslint": {},                
                 "dsznajder.es7-react-js-snippets": {},       
@@ -27,7 +93,6 @@
                 "vscode.vite": {},                           
                 "formulahendry.auto-rename-tag": {},         
                 "formulahendry.auto-close-tag": {},          
-                "zxh404.vscode-proto3": {},          
                 "xabikos.ReactSnippets": {},
                 "webben.browserslist": {
                     "registry": "openvsx",
@@ -59,12 +124,11 @@
         "--env-file",
         "${localWorkspaceFolder}/.env",
         "--name",
-        "BudgetBase-devcontainer"
+        "GoAvecPanache-devcontainer"
 	],
-    "postStartCommand": "cd /workspaces/BudgetBaseApp/front && npm install",// && cd /workspaces/BudgetBaseApp/back && go install",
+    "postStartCommand": "cd /workspaces/GoAvecPanacheApp/web && bun install && cd /workspaces/BudgetBaseApp/api && uv sync",
     "remoteUser": "vscode"
 }
-
 
 // {
 //   "name": "Go Avec Panache Dev",
