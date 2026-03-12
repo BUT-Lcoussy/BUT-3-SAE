@@ -17,4 +17,4 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 
-CMD ["sh", "-c", "echo '{\"WEBAPP_BACK_URL\":\"'${WEBAPP_BACK_URL:-http://localhost:8000}'\"}' > /usr/share/nginx/html/config.json && nginx -g 'daemon off;'"]
+CMD ["sh", "-c", "echo '{\"WEBAPP_BACK_URL\":\"'${WEBAPP_BACK_URL:-http://localhost:6000}'\"}' > /usr/share/nginx/html/config.json && nginx -g 'daemon off;'"]

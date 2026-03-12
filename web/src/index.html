@@ -11,9 +11,9 @@
       (async () => {
         try {
           const config = await fetch('./config.json').then(r => r.json());
-          window.WEBAPP_BACK_URL = config.WEBAPP_BACK_URL || 'http://localhost:8000';
+          window.WEBAPP_BACK_URL = config.WEBAPP_BACK_URL || 'http://localhost:6000';
         } catch {
-          window.WEBAPP_BACK_URL = 'http://localhost:8000';
+          window.WEBAPP_BACK_URL = 'http://localhost:6000';
         }
       })();
     </script>
