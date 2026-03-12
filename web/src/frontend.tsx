@@ -25,7 +25,7 @@ import { App } from "./App";
 import { AcceesMediateur } from "./pages/acceesMediateur";
 
 async function start() {
-  let backendUrl = "http://localhost:6000"; // Valeur par défaut locale
+  let backendUrl = "http://localhost:8000"; // Valeur par défaut locale
 
   try {
     // On attend explicitement que le fetch soit fini

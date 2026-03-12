@@ -5,7 +5,7 @@ const server = serve({
   routes: {
     "/config.json": () => {
       return Response.json({
-        WEBAPP_BACK_URL: process.env.WEBAPP_BACK_URL || "http://localhost:6000",
+        WEBAPP_BACK_URL: process.env.WEBAPP_BACK_URL || "http://localhost:8000",
       });
     },
 
