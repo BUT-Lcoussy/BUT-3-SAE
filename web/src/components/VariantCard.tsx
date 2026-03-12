@@ -226,12 +226,6 @@ export function VariantCard({
                 Validée
               </span>
             )}
-            {variant.validated && (
-              <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-200">
-                <span aria-hidden="true">↗</span>
-                Partage back-office
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button
@@ -263,6 +257,18 @@ export function VariantCard({
               className="text-xs px-3 py-1 rounded-lg border border-slate-700 hover:border-slate-500"
             >
               {variant.collapsed ? "Déplier" : "Replier"}
+            </button>
+            <button
+              onClick={() => onToggleValidation(variant.id)}
+              disabled={!canValidate}
+              className={`text-xs px-3 py-1 rounded-lg border transition-colors disabled:opacity-40 ${
+                variant.validated
+                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400"
+                  : "border-slate-700 text-slate-200 hover:border-slate-500"
+              }`}
+              title={canValidate ? "Bascule l'état validé de la variante" : "La variante doit être générée avant validation"}
+            >
+              {validationButtonLabel}
             </button>
             <button
               onClick={() => onRemove(variant.id)}
@@ -302,12 +308,6 @@ export function VariantCard({
                 <span className="text-xs px-3 py-1 rounded-full border border-emerald-400/40 bg-emerald-500/10 text-emerald-200 inline-flex items-center gap-2">
                   <span aria-hidden="true">✓</span>
                   Validée
-                </span>
-              )}
-              {variant.validated && (
-                <span className="text-xs px-3 py-1 rounded-full border border-blue-400/30 bg-blue-500/10 text-blue-200 inline-flex items-center gap-2">
-                  <span aria-hidden="true">↗</span>
-                  Partage activé
                 </span>
               )}
               <button
