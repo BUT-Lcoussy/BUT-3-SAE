@@ -214,6 +214,13 @@ export function VariantCard({
     >
       <div className="p-5 border-b border-slate-800 flex flex-col gap-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3 flex-wrap">
+            <input
+              value={variant.name}
+              onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
+              className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
+            />
+          </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button 
               onClick={handleShareClick} 
