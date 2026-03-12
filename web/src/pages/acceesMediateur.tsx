@@ -7,7 +7,7 @@ interface MediateurAppProps {
   token: string;
 }
 
-export const AcceesMediateur = ({ backendUrl = "http://localhost:8000", token }: MediateurAppProps) => {
+export const AcceesMediateur = ({ backendUrl = "http://localhost:6000", token }: MediateurAppProps) => {
   const { GETMODELS_PROXY_API_BASE, CHAT_PROXY_API_BASE } = getApiUrls(backendUrl);
 
   const [mediateurData, setMediateurData] = useState<any>(null);

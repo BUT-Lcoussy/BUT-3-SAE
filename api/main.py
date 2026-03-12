@@ -18,7 +18,7 @@ from pydantic import BaseModel
 import uuid
 
 # Configuration
-LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://localhost:8000")
+LLM_CHAT_URL = os.getenv("LLM_CHAT_URL", "http://localhost:6000")
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ app.add_middleware(
         "https://ns-sae-n1-webapp-front.labs.iut-larochelle.fr",
         "http://localhost:3000",
         "https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr",
-        "http://localhost:8000"
+        "http://localhost:6000"
     ],
     allow_credentials=True,
     allow_methods=["*"],

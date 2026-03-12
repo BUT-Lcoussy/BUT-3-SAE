@@ -22,7 +22,7 @@ interface AppProps {
 type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
 const FIXED_MAX_ITER = 2;
 
-export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
+export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   const API_BASE = `${backendUrl}/api`;
   const { GETMODELS_PROXY_API_BASE, CHAT_PROXY_API_BASE } = getApiUrls(backendUrl);
 
