@@ -72,7 +72,7 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
                   userFeedback: lastIter?.retour_positif === true ? "like" : lastIter?.retour_positif === false ? "dislike" : null,
                   userComment: lastIter?.commentaire || "",
                   collapsed: false,
-                  validated: Boolean(lastIter?.validated),
+                  validated: Boolean(lastIter?.lock),
                   validationErrors: [],
                   annotations: [], 
                   scores: lastIter?.scores && Object.keys(lastIter?.scores).length > 0 
@@ -505,12 +505,31 @@ export function App({ backendUrl = "http://localhost:6000" }: AppProps) {
   };
 
   const handleToggleVariantValidation = (experimentId: string, variantId: string) => {
-    updateExperimentLocal(experimentId, (experiment) => ({
-      ...experiment,
-      variants: experiment.variants.map((variant) =>
-        variant.id === variantId ? { ...variant, validated: !variant.validated } : variant,
-      ),
-    }));
+    let iterationIdToUpdate: number | undefined;
+    let newValidationState = false;
+
+    updateExperimentLocal(experimentId, (experiment) => {
+      const variant = experiment.variants.find((v) => v.id === variantId);
+      if (variant) {
+        iterationIdToUpdate = variant.iterationId;
+        newValidationState = !variant.validated;
+      }
+
+      return {
+        ...experiment,
+        variants: experiment.variants.map((v) =>
+          v.id === variantId ? { ...v, validated: newValidationState } : v,
+        ),
+      };
+    });
+
+    if (iterationIdToUpdate) {
+      fetch(`${API_BASE}/iterations/${iterationIdToUpdate}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lock: newValidationState }), 
+      }).catch((error) => console.error("Erreur lors de la validation :", error));
+    }
   };
 
   const handleCopy = async (text: string, info: { variantId: string; type: "prompt" | "result" }) => {

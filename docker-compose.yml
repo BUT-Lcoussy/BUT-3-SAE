@@ -8,6 +8,8 @@ services:
     environment:
       - DATABASE_URL=postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms
       - LLM_CHAT_URL=https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr
+      # - WEBAPP_FRONT_URL=https://ns-sae-n1-webapp-front.labs.iut-larochelle.fr
+      - WEBAPP_FRONT_URL=http://0.0.0.0:3000
 
   front:
     image: oven/bun:latest

@@ -1,7 +1,7 @@
--- DROP TABLE IF EXISTS sae.shared_links CASCADE;
--- DROP TABLE IF EXISTS sae.iteration CASCADE;
--- DROP TABLE IF EXISTS sae.variante CASCADE;
--- DROP TABLE IF EXISTS sae.experimentation CASCADE;
+DROP TABLE IF EXISTS sae.shared_links CASCADE;
+DROP TABLE IF EXISTS sae.iteration CASCADE;
+DROP TABLE IF EXISTS sae.variante CASCADE;
+DROP TABLE IF EXISTS sae.experimentation CASCADE;
 
 CREATE SCHEMA IF NOT EXISTS sae;
 SET search_path TO sae;
@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS iteration (
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     response_time_ms INT,
     variante_id INT,
+    lock BOOLEAN DEFAULT False,
     CONSTRAINT fk_variante
         FOREIGN KEY(variante_id) 
         REFERENCES variante(id)
