@@ -20,6 +20,7 @@ interface AppProps {
 }
 
 type CopyInfo = { variantId: string; type: "prompt" | "result" } | null;
+const FIXED_MAX_ITER = 2;
 
 export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
   const API_BASE = `${backendUrl}/api`;
@@ -96,7 +97,7 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
                 variantCounter: variantList.length,
                 collapsed: false,
                 temperature: 0.7,
-                maxIter: 1,
+                maxIter: FIXED_MAX_ITER,
                 sourceLocked: variantList.some((variant: any) => variant.locked),
               };
             });
@@ -145,7 +146,7 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
             variantCounter: 1,
             collapsed: false,
             temperature: 0.7,
-            maxIter: 1
+            maxIter: FIXED_MAX_ITER
         };
         setExperiments(prev => [...prev, newLocalExp]);
         setSelectedExperimentId(newLocalExp.id);
@@ -491,7 +492,7 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
   };
 
   const handleMaxIterChange = (experimentId: string, value: number) => {
-    updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, maxIter: value }));
+    updateExperimentLocal(experimentId, (experiment) => ({ ...experiment, maxIter: FIXED_MAX_ITER }));
   };
 
   const handleToggleVariant = (experimentId: string, variantId: string) => {
