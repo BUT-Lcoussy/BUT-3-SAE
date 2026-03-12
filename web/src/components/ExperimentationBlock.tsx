@@ -17,7 +17,6 @@ interface ExperimentationBlockProps {
   onRemoveExperiment: (experimentId: string) => void;
   onToggleExperiment: (experimentId: string) => void;
   onChangeTemperature: (experimentId: string, value: number) => void;
-  onChangeMaxIter: (experimentId: string, value: number) => void;
   onTextChange: (experimentId: string, texteSource: string) => void;
   onAddVariant: (experimentId: string) => void;
   onVariantFieldChange: (
@@ -56,7 +55,6 @@ export function ExperimentationBlock({
   onRemoveExperiment,
   onToggleExperiment,
   onChangeTemperature,
-  onChangeMaxIter,
   onTextChange,
   onAddVariant,
   onVariantFieldChange,

@@ -586,7 +586,6 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
               onToggleExperiment={handleToggleExperiment}
               onTextChange={handleExperimentTextChange}
               onChangeTemperature={handleTemperatureChange}
-              onChangeMaxIter={handleMaxIterChange}
               onAddVariant={handleAddVariant}
               onVariantFieldChange={handleVariantFieldChange}
               onGenerateVariant={handleGenerateVariant}
