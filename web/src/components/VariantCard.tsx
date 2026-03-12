@@ -12,6 +12,7 @@ interface VariantCardProps {
   onDuplicate: (variantId: string) => void;
   onRemove: (variantId: string) => void;
   onToggleCollapse: (variantId: string) => void;
+  onToggleValidation: (variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
 }
 
@@ -25,6 +26,7 @@ export function VariantCard({
   onDuplicate,
   onRemove,
   onToggleCollapse,
+  onToggleValidation,
   onCopy,
 }: VariantCardProps) {
   const copiedPrompt = copiedInfo?.variantId === variant.id && copiedInfo.type === "prompt";
@@ -53,17 +55,60 @@ export function VariantCard({
   const wordCount = variant.stats?.wordCount ?? 0;
   const charCount = variant.stats?.responseLength ?? 0;
   const complianceOk = wordCount >= 80 && wordCount <= 150;
+  const statusLabel =
+    variant.status === "success"
+      ? "Générée"
+      : variant.status === "pending"
+        ? "En cours"
+        : variant.status === "error"
+          ? "Erreur"
+          : "Non générée";
+  const resultPreview = variant.generatedText
+    ? `${variant.generatedText.trim().slice(0, 180)}${variant.generatedText.trim().length > 180 ? "..." : ""}`
+    : "Aucune anecdote générée pour le moment.";
 
   return (
-    <article className="rounded-2xl border border-slate-800 bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col">
+    <article
+      className={`rounded-2xl border bg-slate-900/70 shadow-lg shadow-slate-950/30 flex flex-col transition-colors ${
+        variant.validated
+          ? "border-emerald-400/70 shadow-emerald-950/20"
+          : "border-slate-800"
+      }`}
+    >
       <div className="p-5 border-b border-slate-800 flex flex-col gap-4">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <input
-            value={variant.name}
-            onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
-            className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
-          />
+          <div className="flex items-center gap-3 flex-wrap">
+            <input
+              value={variant.name}
+              onChange={(event) => onFieldChange(variant.id, "name", event.target.value)}
+              className="text-xl font-semibold bg-transparent border-0 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded-lg px-2 py-1"
+            />
+            {variant.validated && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-200">
+                <span aria-hidden="true">✓</span>
+                Validée
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => onToggleValidation(variant.id)}
+              className={`text-xs px-3 py-1 rounded-lg border ${
+                variant.validated
+                  ? "border-emerald-500/60 text-emerald-200 bg-emerald-500/10 hover:border-emerald-400"
+                  : "border-slate-700 hover:border-slate-500"
+              }`}
+            >
+              {variant.validated ? "Retirer la validation" : "Valider"}
+            </button>
+            {variant.validated && (
+              <span
+                title="Variante prête pour le back-office"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+              >
+                ↗
+              </span>
+            )}
             <button onClick={() => onDuplicate(variant.id)} className="text-xs px-3 py-1 rounded-lg border border-slate-700 hover:border-slate-500">
               Dupliquer
             </button>
@@ -137,9 +182,49 @@ export function VariantCard({
             </div>
           </div>
         )}
+
+        {variant.collapsed && (
+          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs text-slate-200">
+                {statusLabel}
+              </span>
+              {variant.validated && (
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-200">
+                  Usage back-office
+                </span>
+              )}
+              <button
+                onClick={() => onToggleValidation(variant.id)}
+                className={`ml-auto text-xs px-3 py-1 rounded-lg border ${
+                  variant.validated
+                    ? "border-emerald-500/60 text-emerald-200 bg-emerald-500/10 hover:border-emerald-400"
+                    : "border-slate-700 hover:border-slate-500"
+                }`}
+              >
+                {variant.validated ? "Retirer la validation" : "Valider"}
+              </button>
+              {variant.validated && (
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-200">
+                  ↗
+                </span>
+              )}
+            </div>
+            <p className="text-sm leading-relaxed text-slate-300">{resultPreview}</p>
+            {variant.stats && (
+              <div className="flex flex-wrap gap-2 text-xs text-slate-400">
+                <span className="rounded-lg bg-slate-800/80 px-2 py-1">{variant.stats.wordCount} mots</span>
+                <span className="rounded-lg bg-slate-800/80 px-2 py-1">{variant.stats.responseLength} car.</span>
+                <span className={`rounded-lg px-2 py-1 ${complianceOk ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}>
+                  {complianceOk ? "80-150 mots" : "Hors limite"}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {variant.validationErrors.length > 0 && (
+      {!variant.collapsed && variant.validationErrors.length > 0 && (
         <div className="px-5 py-4 bg-amber-500/10 text-amber-200 text-sm border-y border-amber-500/30">
           <p className="font-semibold mb-2">Champs manquants :</p>
           <ul className="list-disc list-inside space-y-1">
@@ -150,13 +235,13 @@ export function VariantCard({
         </div>
       )}
 
-      {variant.error && (
+      {!variant.collapsed && variant.error && (
         <div className="px-5 py-3 bg-red-500/10 border-y border-red-500/30 text-sm text-red-200">
           {variant.error}
         </div>
       )}
 
-      <div className="p-5 space-y-4">
+      {!variant.collapsed && <div className="p-5 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => onGenerate(variant.id)}
@@ -307,6 +392,7 @@ export function VariantCard({
           </div>
         </div>
       </div>
+      }
 
       {/* Feedback modal removed */}
     </article>

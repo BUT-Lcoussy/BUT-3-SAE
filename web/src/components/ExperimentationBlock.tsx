@@ -30,6 +30,7 @@ interface ExperimentationBlockProps {
   onDuplicateVariant: (experimentId: string, variantId: string) => void;
   onRemoveVariant: (experimentId: string, variantId: string) => void;
   onToggleVariant: (experimentId: string, variantId: string) => void;
+  onToggleVariantValidation: (experimentId: string, variantId: string) => void;
   onCopy: (text: string, info: { variantId: string; type: "prompt" | "result" }) => void | Promise<void>;
 }
 
@@ -58,6 +59,7 @@ export function ExperimentationBlock({
   onDuplicateVariant,
   onRemoveVariant,
   onToggleVariant,
+  onToggleVariantValidation,
   onCopy,
 }: ExperimentationBlockProps) {
   const variantRowRef = useRef<HTMLDivElement>(null);
@@ -305,6 +307,7 @@ export function ExperimentationBlock({
                         onDuplicate={(variantId) => onDuplicateVariant(experiment.id, variantId)}
                         onRemove={(variantId) => onRemoveVariant(experiment.id, variantId)}
                         onToggleCollapse={(variantId) => onToggleVariant(experiment.id, variantId)}
+                        onToggleValidation={(variantId) => onToggleVariantValidation(experiment.id, variantId)}
                         onCopy={onCopy}
                       />
                     </div>

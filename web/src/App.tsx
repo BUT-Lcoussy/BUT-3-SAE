@@ -185,6 +185,15 @@ export function App() {
     }));
   };
 
+  const handleToggleVariantValidation = (experimentId: string, variantId: string) => {
+    updateExperiment(experimentId, (experiment) => ({
+      ...experiment,
+      variants: experiment.variants.map((variant) =>
+        variant.id === variantId ? { ...variant, validated: !variant.validated } : variant,
+      ),
+    }));
+  };
+
   const handleGenerateVariant = async (experimentId: string, variantId: string) => {
     const experiment = experiments.find((exp) => exp.id === experimentId);
     if (!experiment) return;
@@ -334,6 +343,7 @@ export function App() {
               onDuplicateVariant={handleDuplicateVariant}
               onRemoveVariant={handleRemoveVariant}
               onToggleVariant={handleToggleVariant}
+              onToggleVariantValidation={handleToggleVariantValidation}
               onCopy={handleCopy}
             />
           ))}
