@@ -90,12 +90,12 @@ deploy:
     - $KUBECTL delete --ignore-not-found=true -f k8s/ 
 
     # --- WIPE DB ---
-    - $KUBECTL delete --ignore-not-found=true deployments --all --namespace=$K8S_NAMESPACE
-    - $KUBECTL delete --ignore-not-found=true pvc --all --namespace=$K8S_NAMESPACE --wait=false
-    - |
-      for pvc in $($KUBECTL get pvc -n $K8S_NAMESPACE -o name); do
-        $KUBECTL patch $pvc -n $K8S_NAMESPACE -p '{"metadata":{"finalizers":null}}' --type=merge
-      done
+    # - $KUBECTL delete --ignore-not-found=true deployments --all --namespace=$K8S_NAMESPACE
+    # - $KUBECTL delete --ignore-not-found=true pvc --all --namespace=$K8S_NAMESPACE --wait=false
+    # - |
+    #   for pvc in $($KUBECTL get pvc -n $K8S_NAMESPACE -o name); do
+    #     $KUBECTL patch $pvc -n $K8S_NAMESPACE -p '{"metadata":{"finalizers":null}}' --type=merge
+    #   done
 
     - export APP_DB_NAME="app-mariadb"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_MARIADB}"
@@ -106,7 +106,7 @@ deploy:
     
     - export APP_NAME="webapp-back"
     - export DOCKER_IMAGE_TAG_HARBOR="${FULL_IMAGE_BACK}"
-    - export CONTAINER_PORT="6000"
+    - export CONTAINER_PORT="8000"
     - export DATABASE_URL="mysql+aiomysql://${DB_USER}:${DB_PASSWORD}@${APP_DB_NAME}-svc:3306/${DB_DATABASE}"
     - export LLM_CHAT_URL="https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr"
     - export WEBAPP_BACK_URL=""
