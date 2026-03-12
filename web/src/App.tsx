@@ -72,6 +72,7 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
                   userFeedback: lastIter?.retour_positif === true ? "like" : lastIter?.retour_positif === false ? "dislike" : null,
                   userComment: lastIter?.commentaire || "",
                   collapsed: false,
+                  validated: Boolean(lastIter?.validated),
                   validationErrors: [],
                   annotations: [], 
                   scores: lastIter?.scores && Object.keys(lastIter?.scores).length > 0 
@@ -198,6 +199,7 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
             stats: undefined,
             userFeedback: null,
             userComment: "",
+            validated: false,
             annotations: [],
             scores: {
               role: null,
@@ -502,6 +504,15 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
     }));
   };
 
+  const handleToggleVariantValidation = (experimentId: string, variantId: string) => {
+    updateExperimentLocal(experimentId, (experiment) => ({
+      ...experiment,
+      variants: experiment.variants.map((variant) =>
+        variant.id === variantId ? { ...variant, validated: !variant.validated } : variant,
+      ),
+    }));
+  };
+
   const handleCopy = async (text: string, info: { variantId: string; type: "prompt" | "result" }) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -512,26 +523,24 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
   };
 
   const handleShareVariant = async (experimentId: string, variantId: string): Promise<string> => {
-    // 1. Trouver l'expérimentation et la variante exactes
     const experiment = experiments.find(e => e.id === experimentId);
     if (!experiment) throw new Error("Expérimentation introuvable");
     
     const variant = experiment.variants.find(v => v.id === variantId);
     if (!variant) throw new Error("Variante introuvable");
+    if (!variant.validated) throw new Error("La variante doit être validée avant de pouvoir être partagée");
 
-    // 2. Construire le payload avec uniquement le contexte de l'expérimentation et la variante
     const payload = {
       experimentContext: {
         name: experiment.name,
         model: experiment.selectedModel,
         temperature: experiment.temperature,
-        sourceText: experiment.texteSource // Très utile d'avoir le texte source pour le client !
+        sourceText: experiment.texteSource
       },
       variant: variant // Les données générées, scores, contraintes, etc.
     };
     console.log(payload)
 
-    // 3. Appeler ton backend FastAPI
     const res = await fetch(`${API_BASE}/share`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -589,6 +598,7 @@ export function App({ backendUrl = "http://localhost:8000" }: AppProps) {
               onDuplicateVariant={handleDuplicateVariant}
               onRemoveVariant={handleRemoveVariant}
               onToggleVariant={handleToggleVariant}
+              onToggleVariantValidation={handleToggleVariantValidation}
               onCopy={handleCopy}
               onRateVariant={handleRateVariant}
               onCommentVariant={handleCommentVariant}

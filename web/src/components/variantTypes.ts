@@ -47,6 +47,7 @@ export interface Variant {
   error?: string;
   generatedText?: string;
   collapsed: boolean;
+  validated: boolean;
   validationErrors: string[];
   stats?: VariantStats;
   userFeedback?: "like" | "dislike" | null;
@@ -91,6 +92,7 @@ export const createVariant = (position: number, overrides: Partial<Variant> = {}
   error: overrides.error,
   generatedText: overrides.generatedText ?? "",
   collapsed: overrides.collapsed ?? false,
+  validated: overrides.validated ?? false,
   validationErrors: overrides.validationErrors ?? [],
   stats: overrides.stats,
   userFeedback: overrides.userFeedback ?? null,
