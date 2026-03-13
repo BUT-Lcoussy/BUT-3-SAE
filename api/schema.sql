@@ -1,7 +1,7 @@
-DROP TABLE IF EXISTS sae.shared_links CASCADE;
-DROP TABLE IF EXISTS sae.iteration CASCADE;
-DROP TABLE IF EXISTS sae.variante CASCADE;
-DROP TABLE IF EXISTS sae.experimentation CASCADE;
+-- DROP TABLE IF EXISTS sae.shared_links CASCADE;
+-- DROP TABLE IF EXISTS sae.iteration CASCADE;
+-- DROP TABLE IF EXISTS sae.variante CASCADE;
+-- DROP TABLE IF EXISTS sae.experimentation CASCADE;
 
 CREATE SCHEMA IF NOT EXISTS sae;
 SET search_path TO sae;
