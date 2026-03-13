@@ -1,25 +1,43 @@
-# Readme du test de Maxime
+# Démarrer un modèle sur morgoth avec le script vLLM
 
-## Install Ollama + models
+## Quick start
 
-```bash
-curl -fsSL https://ollama.com/install.sh | sh
+Sur morgoth, lancez le serveur vLLM avec :
 
-# ollama pull hf.co/CompendiumLabs/bge-base-en-v1.5-gguf # Embedings
-ollama pull mistral:7b
-ollama pull llama2:7b
-ollama pull olmo2:7b
+```sh
+uv run start_vllm.py --model mistralai/Ministral-3-14B-Instruct-2512 --max-model-len 2048
+```
+Choisir un modèle sur: 
+https://huggingface.co/models
+
+
+## Configuration
+
+- **Port** : Le serveur démarre sur le **port 11434**
+- **GPU** : Utilise la GPU physique 1 (visible comme cuda:0)
+- **API** : Accessible sur `http://localhost:11434/v1` (compatibilité OpenAI)
+
+## Options disponibles
+
+```sh
+./start_vllm.py --model <model> \
+  [--max-model-len <int>]              # Longueur max du contexte
+  [--dtype {auto|float16|bfloat16}]    # Type de données (défaut: auto)
+  [--tensor-parallel-size <int>]       # Nombre de GPUs (défaut: 1)
 ```
 
-## Instal UV + libs
+## Vérification
+
+Une fois démarré, vérifiez que le serveur est actif :
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-uv sync
+curl http://localhost:11434/v1/models
 ```
 
-## Using
+### Sur le réseaux 192
+http://morgoth:11434/v1/models
 
+## Pour arrêter le serveur, utilisez `stop_vllm.py`
 ```bash
-docker compose up -d
+uv run stop_vllm.py -m  mistralai_Ministral-3-14B-Instruct-2512
 ```
