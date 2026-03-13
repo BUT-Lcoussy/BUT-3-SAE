@@ -20,7 +20,7 @@
 }
 
 .mediateur-content {
-  max-width: 1000px;
+  max-width: 1200px; /* Augmenté de 1000px à 1200px pour plus d'aisance */
   margin: 0 auto;
 }
 
@@ -45,14 +45,15 @@
   font-weight: 700;
 }
 
-/* Layout */
+/* Layout - Modifié pour donner plus de place au résultat (colonne droite) */
 .main-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 0.9fr 1.1fr; 
   gap: 30px;
+  align-items: start;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .main-grid { grid-template-columns: 1fr; }
 }
 
@@ -94,10 +95,11 @@ input:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
 }
 
+/* Modifié pour que l'Intention soit plus large */
 .row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
+  display: flex;
+  flex-direction: column; 
+  gap: 20px;
 }
 
 /* Boutons */
@@ -116,8 +118,14 @@ input:focus, textarea:focus {
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Zone Résultat */
+/* Zone Résultat - Agrandie significativement */
 .result-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.output-wrapper {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -128,12 +136,12 @@ input:focus, textarea:focus {
   background: rgba(30, 41, 59, 0.5);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  padding: 20px;
+  padding: 25px;
   color: #cbd5e1;
-  font-style: italic;
-  line-height: 1.6;
-  resize: none;
-  min-height: 300px;
+  font-style: normal; /* Plus lisible pour les textes longs */
+  line-height: 1.7;
+  resize: vertical;
+  min-height: 550px; /* Augmenté pour une meilleure visibilité du résultat */
 }
 
 .download-bar {
