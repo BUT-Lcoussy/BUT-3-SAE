@@ -4,12 +4,12 @@ services:
       context: ./api
     container_name: go-avec-panache-api
     ports:
-      - "8000:8000"
+      - "8000:6000"
     environment:
       - DATABASE_URL=postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms
       - LLM_CHAT_URL=https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr
-      # - WEBAPP_FRONT_URL=https://ns-sae-n1-webapp-front.labs.iut-larochelle.fr
-      - WEBAPP_FRONT_URL=http://0.0.0.0:3000
+      - WEBAPP_FRONT_URL=https://ns-sae-n1-webapp-front.labs.iut-larochelle.fr
+      # - WEBAPP_FRONT_URL=http://localhost:3000
 
   front:
     image: oven/bun:latest
@@ -21,6 +21,6 @@ services:
       # - /app/node_modules
     environment:
       # - WEBAPP_BACK_URL=https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr
-      - WEBAPP_BACK_URL=http://0.0.0.0:8000
+      - WEBAPP_BACK_URL=http://localhost:8000
     working_dir: /app
     command: ["sh", "-c", "bun install && bun run dev --host 0.0.0.0 --port 3000"]
