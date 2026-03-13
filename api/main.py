@@ -67,6 +67,7 @@ class IterationRead(BaseModel):
     scores: Dict[str, Any] = {}
     timestamp: datetime
     response_time_ms: Optional[int] = None
+    lock: bool = False
 
 class VarianteRead(BaseModel):
     id: int
