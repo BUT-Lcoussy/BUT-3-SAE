@@ -43,7 +43,8 @@ app.add_middleware(
         "https://ns-sae-n1-webapp-front.labs.iut-larochelle.fr",
         "http://localhost:3000",
         "https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr",
-        "http://localhost:6000"
+        "http://localhost:6000",
+        "http://localhost:5173",
     ],
     allow_credentials=True,
     allow_methods=["*"],

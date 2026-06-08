@@ -7,7 +7,7 @@ services:
       - "8000:6000"
     environment:
       - DATABASE_URL=postgresql+asyncpg://ufph2aixm7qt75djtusr:3JtpwvUpYyXIP4yY3BTF@bgjlqswsaa9v2edal4ms-postgresql.services.clever-cloud.com:7944/bgjlqswsaa9v2edal4ms
-      - LLM_CHAT_URL=https://ns-sae-n1-llm-chat.labs.iut-larochelle.fr
+      - LLM_CHAT_URL=http://host.docker.internal:8001
       # - WEBAPP_FRONT_URL=https://ns-sae-n1-webapp-front.labs.iut-larochelle.fr
       - WEBAPP_FRONT_URL=http://localhost:3000
 
@@ -18,7 +18,7 @@ services:
       - "3000:3000"
     volumes:
       - ./web:/app
-      # - /app/node_modules
+      - /app/node_modules
     environment:
       # - WEBAPP_BACK_URL=https://ns-sae-n1-webapp-back.labs.iut-larochelle.fr
       - WEBAPP_BACK_URL=http://localhost:8000
